@@ -1551,7 +1551,7 @@
   // =========================================================================
   // 🔗 ใส่ URL ของ Google Apps Script Web App (/exec) ที่ได้จากการ Deploy ตรงนี้
   // =========================================================================
-  const GAS_API_URL = "วางลิงก์_WEB_APP_URL_ที่ลงท้ายด้วย_exec_ตรงนี้";
+  const GAS_API_URL = "https://script.google.com/macros/s/AKfycbynWZkxZztcnJDe_LNJD5ESkd2-iRC03hbVgsUW8UnfAXtMVQ5U9sXn_C70JEP2xzz2FA/exec";
 
   const $ = id => document.getElementById(id);
 
