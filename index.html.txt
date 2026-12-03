@@ -1,0 +1,3421 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
+  <title>ระบบเช็คคนทำเวรประจำวัน | SMTE 5/9</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exifr/dist/lite.umd.js"></script>
+  <style>
+    :root {
+      --blue: #006199;
+      --blue-dark: #004a75;
+      --sky: #8ACFF8;
+      --cyan: #2EC4B6;
+      --sun: #FFD444;
+      --ink: #1d2b36;
+      --n: #64748b;
+      --p: #15803d;
+      --l: #2563eb;
+      --a: #dc2626;
+      --glass: rgba(6, 24, 44, 0.10 );
+      --line: rgba(255, 255, 255, 0.14);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html {
+      width: 100%;
+      overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
+    body {
+      font-family: 'Sarabun', sans-serif;
+      color: var(--ink);
+      margin: 0;
+      width: 100%;
+      overflow-x: hidden;
+      padding: max(12px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(36px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+      min-height: 100vh;
+      min-height: 100dvh;
+      background-color: #06182c;
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(46, 196, 182, 0.25), transparent 45%),
+        radial-gradient(circle at 85% 82%, rgba(56, 189, 248, 0.24), transparent 48%),
+        linear-gradient(155deg, #051324 0%, #0b3a5b 52%, #006199 100%);
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(138, 207, 248, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(138, 207, 248, 0.035) 1px, transparent 1px);
+      background-size: 34px 34px;
+    }
+
+    .bg-layer {
+      position: fixed; inset: 0; z-index: -1;
+      background-size: cover; background-position: center; background-repeat: no-repeat;
+      opacity: 0; transition: opacity 1.2s ease-in-out;
+    }
+    .bg-layer.show { opacity: 1; }
+
+    .floaty { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+    .floaty span { position: absolute; bottom: -60px; opacity: 0; animation: rise linear infinite; }
+    @keyframes rise {
+      0% { transform: translateY(0) rotate(0); opacity: 0; }
+      10% { opacity: .14; }
+      100% { transform: translateY(-110vh) rotate(40deg); opacity: 0; }
+    }
+    @keyframes enter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    @keyframes sheetUp { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: none; } }
+
+    h1, h2, h3, .pill, .btn-submit, .day-banner, .date-readonly, .digital-clock,
+    .btn-admin, .btn-week-photos, .btn-missed-report, .gate-btn, .session-logout-btn,
+    .staff-mini-btn, .staff-role-tab, .ua-mode-tab, .ai-panel-title, .ai-metric-val {
+      font-family: 'Prompt', 'Sarabun', sans-serif;
+    }
+
+    .gateway-wrap {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 680px;
+      margin: 6px auto 0;
+    }
+    .gateway-card {
+      width: 100%;
+      background: var(--glass);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border-radius: 26px;
+      padding: 22px 16px 18px;
+      border: 1px solid rgba(138, 207, 248, 0.28);
+      box-shadow: 0 20px 55px rgba(0, 10, 25, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+      position: relative;
+      overflow: hidden;
+      animation: enter .6s cubic-bezier(.2,.8,.2,1) both;
+    }
+
+    .gate-hero {
+      text-align: center;
+      margin-bottom: 16px;
+      position: relative;
+      z-index: 1;
+    }
+    .smte-emblem {
+      width: 66px;
+      height: 66px;
+      margin: 0 auto 10px;
+      border-radius: 20px;
+      background: linear-gradient(145deg, rgba(14, 116, 144, 0.58), rgba(6, 24, 44, 0.92));
+      border: 1.5px solid rgba(56, 189, 248, 0.68);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.3);
+    }
+    .smte-emblem svg {
+      width: 42px;
+      height: 42px;
+      animation: atomSpin 18s linear infinite;
+    }
+    @keyframes atomSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .gate-hero h1 {
+      margin: 0;
+      font-size: clamp(21px, 5.5vw, 27px);
+      color: #ffffff;
+      line-height: 1.25;
+    }
+    .gate-hero p {
+      margin: 5px 0 0;
+      font-size: clamp(12.5px, 3.4vw, 14.5px);
+      color: #bae6fd;
+      line-height: 1.4;
+    }
+
+    .gps-gate-box {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      border-radius: 16px;
+      margin-bottom: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--sun);
+      transition: border-color .3s, background .3s;
+    }
+    .gps-gate-box.gps-ok {
+      background: rgba(6, 78, 59, 0.58);
+      border-color: #34d399;
+      border-left-color: #34d399;
+    }
+    .gps-gate-box.gps-err {
+      background: rgba(127, 29, 29, 0.58);
+      border-color: #f87171;
+      border-left-color: #f87171;
+    }
+    .gps-gate-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1 1 210px;
+    }
+    .gps-gate-ico {
+      flex: none;
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.12);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+    }
+    .gps-gate-text { min-width: 0; flex: 1; }
+    .gps-gate-title {
+      font-family: 'Prompt', sans-serif;
+      font-weight: 700;
+      font-size: 13.5px;
+      color: #ffffff;
+      line-height: 1.3;
+    }
+    .gps-gate-sub {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      margin-top: 2px;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+    .gps-gate-btn {
+      flex: none;
+      padding: 8px 14px;
+      border-radius: 11px;
+      background: transparent;
+      color: var(--sun);
+      border: 1px solid rgba(255, 212, 68, 0.6);
+      font-family: 'Prompt', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .gps-gate-btn:hover { background: rgba(255, 212, 68, 0.12); }
+    .gps-gate-box.gps-ok .gps-gate-btn {
+      background: rgba(52, 211, 153, 0.22);
+      color: #a7f3d0;
+      border: 1px solid #34d399;
+    }
+
+    .gate-student-panel { position: relative; z-index: 1; padding: 0; }
+    .panel-badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+    .panel-title {
+      font-family: 'Prompt', sans-serif;
+      font-size: clamp(16.5px, 4.4vw, 19px);
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .panel-desc {
+      font-size: 13.5px;
+      color: #cbd5e1;
+      margin: 0 0 12px;
+      line-height: 1.4;
+    }
+    .gate-input {
+      display: block;
+      width: 100%;
+      height: 46px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(138, 207, 248, 0.65);
+      background: rgba(255, 255, 255, 0.96);
+      color: #0f172a;
+      font-family: 'Sarabun', sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .gate-input:focus {
+      outline: none;
+      border-color: var(--sun);
+      box-shadow: 0 0 0 3px rgba(255, 212, 68, 0.35);
+    }
+    .gate-btn {
+      width: 100%;
+      min-height: 46px;
+      padding: 11px 16px;
+      border: none;
+      border-radius: 13px;
+      font-size: 15.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform .12s, filter .2s, opacity .2s;
+    }
+    .gate-btn:active { transform: scale(.98); }
+    .gate-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+    .gate-btn-student {
+      background: linear-gradient(135deg, #FFD444, #f59e0b);
+      color: #1d2b36;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
+    }
+    .gate-btn-teacher {
+      background: linear-gradient(135deg, #2EC4B6, #0d9488);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(46, 196, 182, 0.28);
+    }
+    .gate-btn-admin {
+      background: linear-gradient(135deg, #0284c7, #004a75);
+      color: #ffffff;
+      border: 1px solid rgba(138, 207, 248, 0.45);
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.28);
+    }
+
+    .staff-mini-row {
+      position: relative;
+      z-index: 1;
+      margin-top: 14px;
+      display: flex;
+      justify-content: center;
+    }
+    .staff-mini-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: none;
+      border: 1px solid transparent;
+      color: #94a3b8;
+      font-size: 12px;
+      font-weight: 500;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+      transition: background .2s, color .2s;
+    }
+    .staff-mini-btn:hover {
+      background: rgba(30, 41, 59, 0.88);
+      color: #e2e8f0;
+    }
+
+    .staff-modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(4, 15, 30, 0.78);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .staff-modal-card {
+      width: 100%;
+      max-width: 410px;
+      background: rgba(11, 32, 58, 0.96);
+      border: 1.5px solid rgba(56, 189, 248, 0.55);
+      border-radius: 22px;
+      padding: 18px 16px;
+      color: #f8fafc;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      animation: pop .25s ease-out;
+    }
+    .staff-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .staff-modal-title {
+      font-family: 'Prompt', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .staff-modal-close {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(30, 41, 59, 0.8);
+      color: #cbd5e1;
+      font-size: 14px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .staff-modal-close:hover { background: var(--a); color: #fff; border-color: var(--a); }
+
+    .staff-role-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 13px;
+      background: rgba(6, 18, 34, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      margin-bottom: 14px;
+    }
+    .staff-role-tab {
+      padding: 8px 6px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s, color .2s;
+    }
+    .staff-role-tab.active.teacher-tab {
+      background: linear-gradient(135deg, #2EC4B6, #0d9488);
+      color: #ffffff;
+    }
+    .staff-role-tab.active.admin-tab {
+      background: linear-gradient(135deg, #0284c7, #004a75);
+      color: #ffffff;
+    }
+    .staff-pane-desc {
+      font-size: 13px;
+      color: #cbd5e1;
+      margin: 0 0 10px;
+      line-height: 1.4;
+      text-align: center;
+    }
+
+    .container {
+      display: none;
+      position: relative; z-index: 1;
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      background: var(--glass);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      padding: 16px;
+      border-radius: 22px;
+      box-shadow: 0 12px 40px rgba(0, 20, 40, .35);
+      border: 1px solid var(--line);
+      animation: enter .5s cubic-bezier(.2,.8,.2,1) both;
+    }
+
+    .session-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 9px 12px;
+      margin-bottom: 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--line);
+      color: #e0f2fe;
+      font-size: 13px;
+    }
+    .session-info {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-weight: 600;
+    }
+    .session-gps-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(34, 165, 91, 0.28);
+      border: 1px solid #4ade80;
+      color: #bbf7d0;
+      font-size: 11.5px;
+    }
+    .session-logout-btn {
+      padding: 5px 12px;
+      border: 1px solid rgba(248, 113, 113, 0.65);
+      border-radius: 999px;
+      background: rgba(229, 72, 77, 0.25);
+      color: #fecaca;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .session-logout-btn:hover { background: var(--a); color: #ffffff; }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .mascot {
+      flex: none;
+      font-size: clamp(36px, 9vw, 46px);
+      line-height: 1;
+      animation: wave 6s ease-in-out infinite;
+      transform-origin: 70% 80%;
+    }
+    @keyframes wave { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(14deg); } 80% { transform: rotate(-8deg); } 90% { transform: rotate(10deg); } }
+    .header > div { min-width: 0; flex: 1; }
+    .header h1 {
+      margin: 0;
+      font-size: clamp(19px, 5.2vw, 24px);
+      color: #ffffff;
+      line-height: 1.25;
+    }
+    .header p {
+      margin: 2px 0 0;
+      font-size: clamp(12.5px, 3.4vw, 14px);
+      color: #d0e4f5;
+      line-height: 1.35;
+    }
+
+    .day-banner {
+      border-radius: 18px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      font-weight: 700;
+      font-size: clamp(20px, 5.4vw, 26px);
+      line-height: 1.25;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, .28);
+      transition: background-color .35s, color .35s;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .day-banner small {
+      font-family: 'Sarabun', sans-serif;
+      font-weight: 500;
+      font-size: clamp(13px, 3.5vw, 15px);
+      opacity: .88;
+    }
+
+    .date-readonly {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.07);
+      color: #e8f1f8;
+      font-size: clamp(14.5px, 3.8vw, 17px);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      text-align: center;
+    }
+    .digital-clock {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px 11px;
+      border-radius: 10px;
+      background: #0b233a;
+      border: 1px solid rgba(255, 212, 68, .35);
+      color: #FFD444;
+      font-size: clamp(13.5px, 3.6vw, 16px);
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .closed-banner {
+      display: none;
+      margin-top: 10px;
+      padding: 11px 12px;
+      border-radius: 14px;
+      background: rgba(229, 72, 77, 0.95);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: clamp(13.5px, 3.6vw, 15px);
+      line-height: 1.4;
+      text-align: center;
+      border: 1.5px solid #ffb3b5;
+    }
+
+    .done-box {
+      margin: 12px 0 8px;
+      padding: 12px 13px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--line);
+      border-left: 3px solid #4ade80;
+    }
+    .done-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      align-items: start;
+    }
+    .done-col-right {
+      border-left: 1px solid var(--line);
+      padding-left: 12px;
+    }
+    .done-title {
+      font-weight: 700;
+      font-size: clamp(13px, 3.5vw, 14.5px);
+      color: #e8f1f8;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    #doneCount { color: #86efac !important; }
+    #undoneCount { color: #fde68a !important; }
+    .done-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .done-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(74, 222, 128, .16);
+      color: #bbf7d0;
+      border: 1px solid rgba(74, 222, 128, .4);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .undone-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, .16);
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, .42);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .done-empty { font-size: 13px; color: #a9bccb; }
+
+    .field-label {
+      font-weight: 700;
+      color: #ffffff;
+      margin: 0 0 6px;
+      display: block;
+      font-size: clamp(14px, 3.7vw, 15.5px);
+    }
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 0 0 6px;
+    }
+    .field-label-row .field-label { margin: 0; }
+    .photo-sent-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      color: #bae6fd;
+      font-family: 'Prompt', 'Sarabun', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .photo-sent-badge.has-photos {
+      background: rgba(34, 197, 94, 0.22);
+      border-color: rgba(74, 222, 128, 0.52);
+      color: #86efac;
+    }
+
+    input[type="date"], .retro-input {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      height: 46px;
+      line-height: 44px;
+      -webkit-appearance: none;
+      appearance: none;
+      text-align: center;
+      padding: 0 12px;
+      font-family: 'Sarabun', sans-serif;
+      font-size: 16px;
+      border: 1px solid var(--sky);
+      border-radius: 12px;
+      background: #fff;
+      color: var(--ink);
+    }
+    input:focus-visible, button:focus-visible, .drop:focus-within, .card:focus-visible, .pill:focus-visible, select:focus-visible {
+      outline: 3px solid var(--sun); outline-offset: 2px;
+    }
+
+    .pills {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 5px;
+      margin: 10px 0 4px;
+    }
+    .pill {
+      width: 100%;
+      min-width: 0;
+      text-align: center;
+      border: 2px solid transparent;
+      border-radius: 999px;
+      padding: 8px 2px;
+      font-size: clamp(11.5px, 3.1vw, 14px);
+      font-weight: 600;
+      cursor: pointer;
+      background: #fff;
+      color: var(--ink);
+      opacity: .8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pill:hover { opacity: 1; }
+    .pill.on { opacity: 1; transform: scale(1.04); box-shadow: 0 4px 12px rgba(0,0,0,.22); }
+
+    .list-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin: 14px 0 6px;
+    }
+    .list-head h3 { margin: 0; font-size: clamp(17px, 4.5vw, 19px); color: #ffffff; }
+    .btn-all {
+      flex: none;
+      border: 1.5px solid rgba(134, 239, 172, .6);
+      color: #86efac;
+      background: transparent;
+      font: inherit;
+      font-size: clamp(13px, 3.4vw, 14.5px);
+      font-weight: 700;
+      border-radius: 999px;
+      padding: 6px 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-all:hover { background: var(--p); color: #fff; border-color: var(--p); }
+
+    .hint {
+      font-size: clamp(12.5px, 3.4vw, 14px);
+      line-height: 1.4;
+      background: none;
+      border-radius: 0 10px 10px 0;
+      padding: 3px 10px;
+      border-left: 3px solid var(--sun);
+      color: #c9d8e4;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      margin: 12px 0;
+    }
+    .stat {
+      min-width: 0;
+      text-align: center;
+      border-radius: 14px;
+      padding: 8px 2px;
+      color: #fff;
+      font-weight: 700;
+      border-top: 3px solid;
+      background: rgba(255, 255, 255, .07);
+    }
+    .stat b { display: block; font-family: 'Prompt', sans-serif; font-size: clamp(19px, 5vw, 22px); line-height: 1.1; }
+    .stat span { display: block; font-size: clamp(11px, 3vw, 12.5px); font-weight: 500; white-space: nowrap; color: #b6c7d6; }
+    .stat.bump { animation: pop .35s; }
+    .stat.n { border-color: var(--n); } .stat.p { border-color: #22c55e; } .stat.l { border-color: #3b82f6; } .stat.a { border-color: #ef4444; }
+    .stat.n b { color: #cbd5e1; } .stat.p b { color: #86efac; } .stat.l b { color: #93c5fd; } .stat.a b { color: #fca5a5; }
+
+    .progress { height: 6px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; margin: -4px 0 14px; }
+    .progress i {
+      display: block; height: 100%; width: 0; border-radius: inherit;
+      background: linear-gradient(90deg, var(--cyan), var(--sun));
+      transition: width .45s cubic-bezier(.2,.8,.2,1);
+    }
+
+    .student-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 26px 10px;
+      color: #ffffff;
+      font-size: 16px;
+    }
+    .empty i { display: block; font-style: normal; font-size: 42px; margin-bottom: 6px; }
+
+    .card {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 6px;
+      padding: 13px 6px 11px;
+      border-radius: 16px;
+      color: #fff;
+      font-weight: 700;
+      font-size: clamp(15px, 4.1vw, 17px);
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      box-shadow: 0 3px 8px rgba(0,0,0,.22), inset 0 0 0 1px rgba(255,255,255,.16);
+      transition: background-color .25s, transform .15s;
+    }
+    .card:active { transform: scale(.95); }
+    .card.s-n { background: var(--n); } .card.s-p { background: var(--p); } .card.s-l { background: var(--l); } .card.s-a { background: var(--a); }
+    .card.pop { animation: pop .35s; }
+    @keyframes pop { 0% { transform: scale(1); } 45% { transform: scale(1.09) rotate(-1.5deg); } 100% { transform: scale(1); } }
+    .av {
+      width: 42px;
+      height: 42px;
+      flex: none;
+      border-radius: 50%;
+      background: rgba(255,255,255,.28);
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+    }
+    .nm { width: 100%; line-height: 1.25; overflow-wrap: break-word; word-break: break-word; }
+    .bd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: rgba(255,255,255,.25);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: clamp(12.5px, 3.4vw, 14px);
+      font-weight: 500;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .bd em { display: inline; font-style: normal; font-size: 15px; }
+
+    .drop {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      border: 2px dashed rgba(138, 207, 248, .5);
+      background: rgba(255, 255, 255, .06);
+      border-radius: 16px;
+      padding: 13px 14px;
+      transition: background .2s, border-color .2s;
+    }
+    .drop:hover { background: rgba(255, 255, 255, .11); border-color: var(--sky); }
+    .drop .ico { flex: none; font-size: 30px; line-height: 1; }
+    .drop .txt {
+      min-width: 0;
+      flex: 1;
+      font-weight: 700;
+      font-size: clamp(14px, 3.7vw, 15.5px);
+      color: #d7e9f6;
+      line-height: 1.35;
+    }
+    .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .req { color: var(--sun); font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+
+    .thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .thumb-item { position: relative; display: inline-block; cursor: zoom-in; }
+    .thumbs img {
+      width: 66px;
+      height: 66px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,.25);
+      animation: pop .35s;
+      display: block;
+    }
+    .thumb-del {
+      position: absolute; top: -6px; right: -6px;
+      background: var(--a); color: #fff; border: none; border-radius: 50%;
+      width: 22px; height: 22px; font-size: 12px; font-weight: bold;
+      display: grid; place-items: center; cursor: pointer;
+    }
+    .group { margin-top: 16px; }
+
+    .ai-counter-panel {
+      display: none;
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, .05);
+      border: 1px solid var(--line);
+      color: #f8fafc;
+      animation: pop .3s ease-out;
+    }
+    .ai-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .ai-panel-title {
+      font-size: clamp(14.5px, 3.8vw, 16px);
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ai-model-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.2);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+    .ai-model-badge.ready {
+      background: rgba(34, 165, 91, 0.25);
+      color: #86efac;
+      border-color: #4ade80;
+    }
+    .ai-model-badge.warn {
+      background: rgba(245, 158, 11, 0.25);
+      color: #fde68a;
+      border-color: #fbbf24;
+    }
+
+    .ai-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .ai-metric-card {
+      background: rgba(255, 255, 255, .06);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 9px 6px;
+      text-align: center;
+    }
+    .ai-metric-label { font-size: 11.5px; color: #bae6fd; display: block; margin-bottom: 2px; }
+    .ai-metric-val { font-size: clamp(18px, 4.8vw, 22px); font-weight: 700; color: #FFD444; line-height: 1.15; }
+    .ai-metric-sub { font-size: 11px; color: #94a3b8; display: block; margin-top: 2px; }
+
+    .ai-status-banner {
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.45;
+      margin-bottom: 10px;
+      background: rgba(30, 41, 59, 0.85);
+      border-left: 4px solid #38bdf8;
+      color: #e0f2fe;
+    }
+    .ai-status-banner.st-ok { background: rgba(6, 78, 59, 0.65); border-left-color: #34d399; color: #a7f3d0; }
+    .ai-status-banner.st-warn { background: rgba(154, 52, 18, 0.65); border-left-color: #fb923c; color: #ffedd5; }
+    .ai-status-banner.st-info { background: rgba(30, 58, 138, 0.65); border-left-color: #60a5fa; color: #dbeafe; }
+
+    .ai-mismatch-box {
+      display: none;
+      padding: 11px 12px;
+      border-radius: 13px;
+      background: rgba(124, 45, 18, 0.45);
+      border: 1.5px solid #fb923c;
+      margin-bottom: 10px;
+    }
+    .ai-mismatch-box label { display: block; font-size: 13px; font-weight: 700; color: #fed7aa; margin-bottom: 6px; }
+    .ai-mismatch-select {
+      width: 100%;
+      height: 42px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1.5px solid #fdba74;
+      background: #ffffff;
+      color: #0f172a;
+      font-family: 'Sarabun', sans-serif;
+      font-size: 14.5px;
+      font-weight: 600;
+    }
+
+    .ai-annotated-strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+    .ai-anno-card {
+      flex: 0 0 auto;
+      width: 132px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: zoom-in;
+    }
+    .ai-anno-card img { width: 100%; height: 88px; object-fit: cover; display: block; background: #0f172a; pointer-events: none; }
+    .ai-anno-cap { padding: 5px 7px; font-size: 11.5px; font-weight: 700; color: #e2e8f0; text-align: center; line-height: 1.25; pointer-events: none; }
+
+    .btn-submit {
+      width: 100%;
+      margin-top: 20px;
+      padding: 14px 16px;
+      border: none;
+      border-radius: 16px;
+      font-size: clamp(17px, 4.6vw, 19px);
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--ink);
+      background: var(--sun);
+      box-shadow: 0 5px 0 #d4a914, 0 10px 18px rgba(0,0,0,.2);
+    }
+    .btn-submit:hover:not(:disabled) { filter: brightness(1.05); }
+    .btn-submit:active { transform: translateY(4px); box-shadow: 0 1px 0 #d4a914; }
+    .btn-submit:disabled { opacity: .6; cursor: not-allowed; box-shadow: none; transform: none; }
+
+    .admin-section {
+      display: none;
+      margin-top: 20px;
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, .05);
+      border: 1px solid var(--line);
+      color: #ffffff;
+    }
+    .retro-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 12px; }
+    .btn-week-photos {
+      width: 100%;
+      padding: 11px 12px;
+      border: none;
+      border-radius: 12px;
+      background: #2ec4b6;
+      color: #0b233a;
+      font-size: clamp(13.5px, 3.6vw, 15px);
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 9px;
+    }
+    .btn-missed-report {
+      width: 100%;
+      padding: 11px 12px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #ff9f1c, #f97316);
+      color: #ffffff;
+      font-size: clamp(13.5px, 3.6vw, 15px);
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.28);
+    }
+    .btn-admin {
+      width: 100%;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 12px;
+      background: var(--a);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+
+    .contact-admin-box {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-top: 1px solid var(--line);
+      text-align: center;
+      color: #a9bccb;
+      font-size: clamp(12.5px, 3.4vw, 13.5px);
+      line-height: 1.55;
+    }
+    .contact-tel {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: var(--sun);
+      color: #1d2b36;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .week-modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(5, 20, 38, 0.88);
+      backdrop-filter: blur(4px);
+      overflow-y: auto;
+      padding: max(12px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(36px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    }
+    .week-modal-box {
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+      background: #ffffff;
+      color: var(--ink);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+      animation: sheetUp .28s cubic-bezier(.2,.8,.2,1);
+    }
+    .week-modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+    .week-modal-head h3 { margin: 0; font-size: clamp(16px, 4.4vw, 20px); color: var(--blue-dark); }
+    .btn-close-modal {
+      flex: none;
+      border: none;
+      background: var(--a);
+      color: #fff;
+      font-family: 'Prompt', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .week-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 10px; }
+    .week-tab {
+      flex: 0 0 auto;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      font-family: 'Prompt', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .week-tab.active { background: var(--blue); color: #ffffff; border-color: var(--blue); }
+    .week-cat-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+      padding: 8px;
+      background: #f1f5f9;
+      border-radius: 14px;
+      border: 1px solid #e2e8f0;
+    }
+    .week-cat-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-family: 'Prompt', 'Sarabun', sans-serif;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .week-cat-btn:hover { border-color: var(--blue); color: var(--blue); }
+    .week-cat-btn.active {
+      background: var(--blue-dark);
+      color: #ffffff;
+      border-color: var(--blue-dark);
+      box-shadow: 0 2px 6px rgba(0, 74, 117, 0.25);
+    }
+    .week-day-summary {
+      background: #f0f9ff;
+      border-left: 5px solid var(--blue);
+      padding: 11px 13px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      font-size: 14.5px;
+      line-height: 1.45;
+    }
+    .week-photo-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 8px; }
+    .week-photo-card { border: 1.5px solid #e2e8f0; border-radius: 14px; overflow: hidden; background: #f8fafc; }
+    .week-photo-card img { width: 100%; height: 220px; object-fit: cover; display: block; cursor: zoom-in; background: #e2e8f0; }
+    .week-photo-meta { padding: 10px 12px; font-size: 13.5px; color: #334155; line-height: 1.45; word-break: break-word; }
+    .week-photo-link { display: inline-block; margin-top: 6px; color: var(--blue); font-weight: 700; text-decoration: underline; }
+
+    .ua-mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 12px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 13px;
+    }
+    .ua-mode-tab {
+      padding: 9px 8px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: #475569;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ua-mode-tab.active { background: #006199; color: #ffffff; box-shadow: 0 2px 6px rgba(0, 97, 153, 0.25); }
+    .ua-day-card { border: 1.5px solid #e2e8f0; border-radius: 15px; padding: 12px 13px; margin-bottom: 11px; background: #f8fafc; }
+    .ua-day-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px dashed #cbd5e1; }
+    .ua-day-title { font-family: 'Prompt', sans-serif; font-weight: 700; font-size: 15px; color: #0f172a; }
+    .ua-group-label { font-size: 13px; font-weight: 700; margin: 7px 0 5px; }
+    .ua-chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ua-chip-absent { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; font-size: 13.5px; font-weight: 700; }
+    .ua-chip-unchecked { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: #ffedd5; color: #9a3412; border: 1px solid #fdba74; font-size: 13.5px; font-weight: 700; }
+    .ua-summary-card { border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 11px 13px; margin-bottom: 9px; background: #ffffff; display: flex; flex-direction: column; gap: 6px; }
+    .ua-summary-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .ua-badges-row { display: flex; gap: 6px; flex-wrap: wrap; font-size: 12.5px; font-weight: 700; }
+
+    .swal2-popup { font-family: 'Sarabun', sans-serif; width: min(92vw, 440px) !important; padding: 18px 14px !important; border-radius: 20px !important; }
+    .swal2-title { font-family: 'Prompt', 'Sarabun', sans-serif; color: var(--blue-dark); }
+    .swal2-input { width: 100% !important; margin: 6px 0 !important; height: 44px !important; font-size: 16px !important; }
+
+    #loading {
+      display: none; position: fixed; inset: 0; z-index: 150; background: rgba(0, 30, 60, .65);
+      align-items: center; justify-content: center; flex-direction: column; gap: 14px;
+      color: #fff; font-weight: 700; text-align: center; padding: 20px;
+    }
+    .spin { width: 54px; height: 54px; border: 6px solid rgba(255,255,255,.3); border-top-color: var(--sun); border-radius: 50%; animation: sp .8s linear infinite; }
+    @keyframes sp { to { transform: rotate(360deg); } }
+    #fx { position: fixed; inset: 0; pointer-events: none; z-index: 9999; }
+
+    @media (min-width: 601px) {
+      body { padding: 22px 16px 44px; }
+      .gateway-card { padding: 28px 26px 22px; }
+      .container { padding: 22px; border-radius: 24px; }
+      .student-list { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 11px; }
+      .retro-grid { grid-template-columns: 1fr 1fr; }
+      .week-modal-box { padding: 22px; }
+      .week-photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="bg-layer" id="bgA" aria-hidden="true"></div>
+<div class="bg-layer" id="bgB" aria-hidden="true"></div>
+<div class="floaty" id="floaty" aria-hidden="true"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<div class="gateway-wrap" id="gatewayScreen">
+  <div class="gateway-card">
+    <div class="gate-hero">
+      <div class="smte-emblem" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="32" cy="32" rx="26" ry="10" transform="rotate(-30 32 32)" stroke="#38BDF8" stroke-width="2.4"/>
+          <ellipse cx="32" cy="32" rx="26" ry="10" transform="rotate(30 32 32)" stroke="#2EC4B6" stroke-width="2.4"/>
+          <ellipse cx="32" cy="32" rx="26" ry="10" transform="rotate(90 32 32)" stroke="#FFD444" stroke-width="2.4"/>
+          <circle cx="32" cy="32" r="5.5" fill="#FFD444"/>
+        </svg>
+      </div>
+      <h1>ระบบเช็คคนทำเวรประจำวัน</h1>
+      <p>ห้องเรียนพิเศษวิทยาศาสตร์ คณิตศาสตร์ เทคโนโลยีและสิ่งแวดล้อม (SMTE 5/9)</p>
+    </div>
+
+    <div class="gps-gate-box" id="gpsGateBox">
+      <div class="gps-gate-info">
+        <div class="gps-gate-ico" id="gpsGateIco">📍</div>
+        <div class="gps-gate-text">
+          <div class="gps-gate-title" id="gpsGateTitle">กำลังตรวจสอบสิทธิ์ตำแหน่ง (GPS)...</div>
+          <div class="gps-gate-sub" id="gpsGateSub">จำเป็นต้องอนุญาตการเข้าถึงตำแหน่ง GPS ก่อนเข้าสู่ระบบบันทึกข้อมูล</div>
+        </div>
+      </div>
+      <button type="button" class="gps-gate-btn" id="gpsGateBtn" onclick="handleManualGpsRequest()">อนุญาต GPS</button>
+    </div>
+
+    <div class="gate-student-panel">
+      <div class="panel-badge-row">
+        <div class="panel-title">สำหรับนักเรียน</div>
+      </div>
+      <p class="panel-desc">กรอกเลขประจำตัว 5 หลักเพื่อเริ่มบันทึกเวรวันนี้</p>
+      <input type="text" id="gateStudentIdInput" class="gate-input" inputmode="numeric" maxlength="10" placeholder="กรอกเลขประจำตัวนักเรียน 5 หลัก เช่น 45508" autocomplete="off" onkeydown="if(event.key==='Enter') loginAsStudent()">
+      <button type="button" class="gate-btn gate-btn-student" id="btnGateStudent" onclick="loginAsStudent()">🚀 เข้าสู่ระบบนักเรียน</button>
+    </div>
+
+    <div class="contact-admin-box">
+      <span>📞 ต้องการความช่วยเหลือหรือพบปัญหาการใช้งาน ติดต่อ Admin:</span>
+      <a href="tel:0982312343" class="contact-tel">0982312343</a>
+    </div>
+
+    <div class="staff-mini-row">
+      <button type="button" class="staff-mini-btn" onclick="openStaffLoginModal()">
+        🔐 สำหรับคุณครูและผู้ดูแลระบบ
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="staff-modal-overlay" id="staffLoginModal" onclick="if(event.target===this) closeStaffLoginModal()">
+  <div class="staff-modal-card">
+    <div class="staff-modal-head">
+      <div class="staff-modal-title">🔐 เข้าสู่ระบบสำหรับบุคลากร</div>
+      <button type="button" class="staff-modal-close" onclick="closeStaffLoginModal()" aria-label="ปิด">✕</button>
+    </div>
+
+    <div class="staff-role-tabs" role="tablist">
+      <button type="button" class="staff-role-tab active teacher-tab" id="tabRoleTeacher" onclick="switchStaffTab('teacher')">👩‍🏫 สำหรับคุณครู</button>
+      <button type="button" class="staff-role-tab" id="tabRoleAdmin" onclick="switchStaffTab('admin')">🛡️ สำหรับผู้ดูแลระบบ</button>
+    </div>
+
+    <div id="staffPaneTeacher">
+      <p class="staff-pane-desc">ตรวจสอบรายชื่อนักเรียนทำเวร คนไม่เช็คเวร และดูภาพหลักฐานย้อนหลัง</p>
+      <input type="password" id="gateTeacherCodeInput" class="gate-input" placeholder="กรอกรหัสสำหรับคุณครู" onkeydown="if(event.key==='Enter') loginAsTeacher()">
+      <button type="button" class="gate-btn gate-btn-teacher" id="btnGateTeacher" onclick="loginAsTeacher()">เข้าสู่ระบบคุณครู</button>
+    </div>
+
+    <div id="staffPaneAdmin" style="display:none;">
+      <p class="staff-pane-desc">จัดการข้อมูล เช็กเวรย้อนหลัง ตรวจสอบคนไม่เช็คเวร และดูภาพหลักฐาน</p>
+      <input type="text" id="gateAdminUserInput" class="gate-input" placeholder="Username ผู้ดูแลระบบ" autocomplete="off" onkeydown="if(event.key==='Enter') $('gateAdminPassInput').focus()">
+      <input type="password" id="gateAdminPassInput" class="gate-input" placeholder="Password ผู้ดูแลระบบ" onkeydown="if(event.key==='Enter') loginAsAdmin()">
+      <button type="button" class="gate-btn gate-btn-admin" id="btnGateAdmin" onclick="loginAsAdmin()">เข้าสู่ระบบผู้ดูแลระบบ</button>
+    </div>
+  </div>
+</div>
+
+<div class="container" id="mainAppScreen">
+  <div class="session-bar">
+    <div class="session-info">
+      <span id="sessionUserLabel">👤 ผู้ใช้งาน</span>
+      <span class="session-gps-pill" id="sessionGpsLabel">📍 GPS พร้อมใช้งาน</span>
+    </div>
+    <button type="button" class="session-logout-btn" onclick="logoutToGateway()">ออกจากระบบ</button>
+  </div>
+
+  <div class="header">
+    <div class="mascot" aria-hidden="true">🧹</div>
+    <div>
+      <h1>เช็คคนทำเวรประจำวัน</h1>
+      <p>แตะชื่อเพื่อเลือกเฉพาะคนทำเวร แล้วแนบรูปบันทึกได้เลย</p>
+    </div>
+  </div>
+
+  <div id="dayBanner" class="day-banner" style="background:var(--sky); color:var(--blue);">กำลังโหลดข้อมูล...</div>
+
+  <div class="date-readonly" id="dateDisplay">
+    <span id="dateText">📅 กำลังโหลดวันที่...</span>
+    <span class="digital-clock" id="digitalClock">⏰ --:--:-- น.</span>
+  </div>
+
+  <div class="closed-banner" id="closedBanner">ระบบปิดรับข้อมูลการเช็คทำเวรประจำวันแล้ว (หลังเวลา 18:00 น.)</div>
+
+  <div class="done-box">
+    <div class="done-grid">
+      <div>
+        <div class="done-title">
+          <span>✅ ทำเวรแล้วในวันนี้</span>
+          <span id="doneCount" style="font-size:12.5px; color:#86efac;">0 คน</span>
+        </div>
+        <div class="done-list" id="doneListContainer">
+          <span class="done-empty">กำลังตรวจสอบข้อมูล...</span>
+        </div>
+      </div>
+
+      <div class="done-col-right">
+        <div class="done-title">
+          <span>⏳ ยังไม่ทำเวร (ยังไม่เช็ค)</span>
+          <span id="undoneCount" style="font-size:12.5px; color:#fde68a;">0 คน</span>
+        </div>
+        <div class="done-list" id="undoneListContainer">
+          <span class="done-empty">กำลังตรวจสอบข้อมูล...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="list-head">
+    <h3>รายชื่อผู้ทำเวร</h3>
+    <button class="btn-all" id="btnMarkAll" type="button" onclick="markAll()">✅ ทำครบทุกคน</button>
+  </div>
+  <div class="hint" id="roleHint">แตะชื่อ: ⏳ ยังไม่เช็ค → ✅ ทำเวร → 📝 ลา → ⚠️ ขาด → กลับมายังไม่เช็ค</div>
+
+  <div class="stats">
+    <div class="stat n" id="stN"><b>0</b><span>ยังไม่เช็ค</span></div>
+    <div class="stat p" id="stP"><b>0</b><span>ทำเวร</span></div>
+    <div class="stat l" id="stL"><b>0</b><span>ลา</span></div>
+    <div class="stat a" id="stA"><b>0</b><span>ขาด</span></div>
+  </div>
+
+  <div class="progress" aria-hidden="true"><i id="progFill"></i></div>
+
+  <div id="studentsContainer" class="student-list"></div>
+
+  <div id="uploadAndSubmitWrap">
+    <div class="group">
+      <div class="field-label-row">
+        <span class="field-label">📸 รูปถ่ายทำเวร <span class="req">* จำเป็นต้องแนบอย่างน้อย 1 รูป</span></span>
+        <span class="photo-sent-badge" id="dutySentCountBadge">วันนี้ส่งแล้ว 0 รูป</span>
+      </div>
+      <label class="drop">
+        <span class="ico">📷</span>
+        <span class="txt"><span id="dutyTxt">แตะเพื่อถ่ายรูปหรือเลือกจากอัลบั้ม</span></span>
+        <input type="file" id="imageInput" accept="image/*" multiple>
+      </label>
+      <div class="thumbs" id="dutyThumbs"></div>
+
+      <div class="ai-counter-panel" id="aiCounterPanel">
+        <div class="ai-panel-head">
+          <div class="ai-panel-title">จำนวนคนในภาพ</div>
+          <span class="ai-model-badge" id="aiModelBadge">⏳ กำลังเตรียม AI...</span>
+        </div>
+
+        <div class="ai-metrics-grid">
+          <div class="ai-metric-card">
+            <span class="ai-metric-label" id="aiCheckedLabel">เช็คทำเวร (ท)</span>
+            <span class="ai-metric-val" id="aiCheckedCount">0 คน</span>
+            <span class="ai-metric-sub" id="aiCheckedSub">จำนวนที่ติ๊กรอบนี้</span>
+          </div>
+          <div class="ai-metric-card">
+            <span class="ai-metric-label">จำนวนคนที่นับได้ในภาพ</span>
+            <span class="ai-metric-val" id="aiDetectedCount">0 คน</span>
+            <span class="ai-metric-sub" id="aiDetectedSub">จากภาพที่แนบ</span>
+          </div>
+          <div class="ai-metric-card">
+            <span class="ai-metric-label">เกณฑ์ขั้นต่ำ</span>
+            <span class="ai-metric-val" id="aiMinRequired">0 คน</span>
+            <span class="ai-metric-sub">*ตามจำนวนรอบนี้*</span>
+          </div>
+        </div>
+
+        <div class="ai-status-banner st-info" id="aiStatusBanner">
+          ⏳ กำลังวิเคราะห์ภาพถ่าย...
+        </div>
+
+        <div class="ai-mismatch-box" id="aiMismatchBox">
+          <label for="aiMismatchReason" id="aiMismatchLabel">⚠️ จำนวนคนในภาพไม่ตรงกับที่เช็คไว้ กรุณาพิมพ์ระบุสาเหตุ (จะบันทึกลงลายน้ำ):</label>
+          <input type="text" id="aiMismatchReason" class="ai-mismatch-select" placeholder="พิมพ์ระบุสาเหตุที่นี่..." autocomplete="off">
+        </div>
+
+        <div class="ai-annotated-strip" id="aiAnnotatedStrip"></div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="field-label-row">
+        <span class="field-label">📸 ภาพถ่ายหน้าห้อง หันเข้ากระดาน </span>
+        <span class="photo-sent-badge" id="boardSentCountBadge">วันนี้ส่งแล้ว 0 รูป</span>
+      </div>
+      <label class="drop">
+        <span class="ico">📷</span>
+        <span class="txt"><span id="boardTxt">แตะเพื่อถ่ายรูปหรือเลือกจากอัลบั้ม</span></span>
+        <input type="file" id="boardImageInput" accept="image/*" multiple>
+      </label>
+      <div class="thumbs" id="boardThumbs"></div>
+    </div>
+
+    <div class="group">
+      <div class="field-label-row">
+        <span class="field-label">📸 ภาพถ่ายหน้าห้อง ที่หันเข้าไปทางโต๊ะนักเรียน </span>
+        <span class="photo-sent-badge" id="deskSentCountBadge">วันนี้ส่งแล้ว 0 รูป</span>
+      </div>
+      <label class="drop">
+        <span class="ico">📷</span>
+        <span class="txt"><span id="deskTxt">แตะเพื่อถ่ายรูปหรือเลือกจากอัลบั้ม</span></span>
+        <input type="file" id="deskImageInput" accept="image/*" multiple>
+      </label>
+      <div class="thumbs" id="deskThumbs"></div>
+    </div>
+
+    <div class="group">
+      <div class="field-label-row">
+        <span class="field-label">📸 ภาพถ่ายพื้นห้อง </span>
+        <span class="photo-sent-badge" id="floorSentCountBadge">วันนี้ส่งแล้ว 0 รูป</span>
+      </div>
+      <label class="drop">
+        <span class="ico">📷</span>
+        <span class="txt"><span id="floorTxt">แตะเพื่อถ่ายรูปหรือเลือกจากอัลบั้ม</span></span>
+        <input type="file" id="floorImageInput" accept="image/*" multiple>
+      </label>
+      <div class="thumbs" id="floorThumbs"></div>
+    </div>
+
+    <button class="btn-submit" id="btnSubmit" onclick="submitData()">💾 บันทึกข้อมูล</button>
+  </div>
+
+  <div class="admin-section" id="adminSection">
+    <div id="staffRoleTitle" style="font-size:14.5px; color:#86efac; font-weight:700; margin-bottom:10px; line-height:1.4;">
+      ✅ สำหรับผู้ดูแลระบบ
+    </div>
+
+    <button type="button" class="btn-week-photos" onclick="openPastWeekPhotosModal()">
+      🖼️ ดูภาพการทำเวรย้อนหลัง 1 สัปดาห์ (จันทร์–ศุกร์)
+    </button>
+
+    <button type="button" class="btn-missed-report" onclick="openUncheckedAbsentModal()">
+      ⚠️ ดูรายชื่อคนไม่เช็คเวร / โดนเช็คขาด
+    </button>
+
+    <label class="field-label" for="adminDateInput" style="font-size:14px;">เลือกวันที่ต้องการตรวจสอบ / เช็กย้อนหลัง:</label>
+    <input type="date" id="adminDateInput" onchange="onAdminDateChange()">
+    <div class="pills" id="adminPills" role="tablist" aria-label="เลือกวัน"></div>
+
+    <div id="adminRetroFields" class="retro-grid">
+      <div>
+        <label class="field-label" for="adminNicknameInput" style="font-size:13px;">ชื่อเล่นผู้อัปโหลดย้อนหลัง *</label>
+        <input type="text" id="adminNicknameInput" class="retro-input" placeholder="กรอกชื่อเล่นของคุณ">
+      </div>
+      <div>
+        <label class="field-label" for="adminStudentIdInput" style="font-size:13px;">รหัสนักเรียน (5 หลัก) *</label>
+        <input type="text" id="adminStudentIdInput" class="retro-input" placeholder="เช่น 45508">
+      </div>
+    </div>
+
+    <button type="button" class="btn-admin" id="btnStaffLogout" onclick="logoutToGateway()">ออกจากระบบ</button>
+  </div>
+
+  <div class="contact-admin-box">
+    <span>📞 ต้องการความช่วยเหลือหรือพบปัญหาการใช้งาน ติดต่อ Admin:</span>
+    <a href="tel:0982312343" class="contact-tel">0982312343</a>
+  </div>
+</div>
+
+<div class="week-modal-overlay" id="weekPhotoModal">
+  <div class="week-modal-box">
+    <div class="week-modal-head">
+      <h3>🖼️ ภาพทำเวรย้อนหลัง 1 สัปดาห์ (จันทร์–ศุกร์)</h3>
+      <button type="button" class="btn-close-modal" onclick="closePastWeekPhotosModal()">✕ ปิด</button>
+    </div>
+    <div class="week-tabs" id="weekTabsContainer"></div>
+    <div class="week-cat-bar" id="weekCategoryBar"></div>
+    <div id="weekDayContent">
+      <div style="text-align:center; padding:30px; color:#64748b;">⏳ กำลังโหลดข้อมูลรูปภาพย้อนหลัง...</div>
+    </div>
+  </div>
+</div>
+
+<div class="week-modal-overlay" id="uncheckedAbsentModal">
+  <div class="week-modal-box">
+    <div class="week-modal-head">
+      <h3>⚠️ รายชื่อคนไม่เช็คเวร / โดนเช็คขาด</h3>
+      <button type="button" class="btn-close-modal" onclick="closeUncheckedAbsentModal()">✕ ปิด</button>
+    </div>
+
+    <div class="ua-mode-tabs">
+      <button type="button" class="ua-mode-tab active" id="uaTabDaily" onclick="switchUaTab('daily')">📅 รายวัน (10 วันทำการล่าสุด)</button>
+      <button type="button" class="ua-mode-tab" id="uaTabSummary" onclick="switchUaTab('summary')">📊 สรุปยอดสะสมรายคน</button>
+    </div>
+
+    <div id="uaReportContent">
+      <div style="text-align:center; padding:30px; color:#64748b;">⏳ กำลังตรวจสอบข้อมูลจาก Google Sheet...</div>
+    </div>
+  </div>
+</div>
+
+<div id="loading">
+  <div class="spin"></div>
+  <div>กำลังประทับลายน้ำและอัปโหลดรูปภาพ<br>โปรดรอสักครู่ อย่าปิดหน้านี้</div>
+</div>
+
+<script>
+  // =========================================================================
+  // 🔗 ใส่ URL ของ Google Apps Script Web App (/exec) ที่ได้จากการ Deploy ตรงนี้
+  // =========================================================================
+  const GAS_API_URL = "วางลิงก์_WEB_APP_URL_ที่ลงท้ายด้วย_exec_ตรงนี้";
+
+  const $ = id => document.getElementById(id);
+
+  // ฟังก์ชันกลางสำหรับส่งคำขอไปยัง Google Apps Script API
+  async function callGasApi(action, payload = {}) {
+    if (!GAS_API_URL || GAS_API_URL.includes("วางลิงก์")) {
+      throw new Error("กรุณาใส่ลิงก์ GAS_API_URL ในไฟล์ index.html ก่อนใช้งาน");
+    }
+    const res = await fetch(GAS_API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action, ...payload })
+    });
+    if (!res.ok) throw new Error("HTTP Error: " + res.status);
+    return await res.json();
+  }
+
+  let STUDENT_DIRECTORY = {};
+  let ALLOWED_STUDENT_IDS = new Set();
+
+  /* ---------- โหลดข้อมูลเริ่มต้น (รูปพื้นหลัง + รหัสนักเรียน) จาก API ---------- */
+  (async function initAppFromApi() {
+    try {
+      if (!GAS_API_URL || GAS_API_URL.includes("วางลิงก์")) return;
+      const res = await fetch(`${GAS_API_URL}?action=init`);
+      const data = await res.json();
+      if (data && data.success) {
+        STUDENT_DIRECTORY = data.studentDirectory || {};
+        ALLOWED_STUDENT_IDS = new Set(Object.keys(STUDENT_DIRECTORY));
+        startBackgroundSlideshow(data.bgUrls || []);
+      }
+    } catch (e) {
+      console.error("Init API Error:", e);
+    }
+  })();
+
+  function startBackgroundSlideshow(bgUrls) {
+    if (!bgUrls || !bgUrls.length) return;
+    const layers = [$("bgA"), $("bgB")];
+    const OVERLAY = "linear-gradient(rgba(5, 22, 42, 0.40), rgba(5, 22, 42, 0.40))";
+    const dataCache = {};
+    let idx = Math.floor(Math.random() * bgUrls.length) - 1;
+    let front = 0, shown = false;
+
+    function loadImg(i, ok, fail) {
+      if (dataCache[i]) return ok(dataCache[i]);
+      const img = new Image();
+      img.onload = () => ok(bgUrls[i]);
+      img.onerror = async () => {
+        const m = /\/d\/([^=\/?]+)/.exec(bgUrls[i]);
+        if (!m) return fail();
+        try {
+          const r = await fetch(`${GAS_API_URL}?action=getBgData&fileId=${m[1]}`);
+          const j = await r.json();
+          if (j && j.data) {
+            dataCache[i] = j.data;
+            ok(j.data);
+          } else {
+            fail();
+          }
+        } catch (err) {
+          fail();
+        }
+      };
+      img.src = bgUrls[i];
+    }
+
+    function showNext(tries) {
+      if (tries >= bgUrls.length) return;
+      idx = (idx + 1) % bgUrls.length;
+      const i = idx;
+      loadImg(i, src => {
+        const back = shown ? 1 - front : front;
+        layers[back].style.backgroundImage = `${OVERLAY}, url('${src}')`;
+        layers[back].classList.add("show");
+        if (shown) layers[front].classList.remove("show");
+        front = back; shown = true;
+      }, () => showNext(tries + 1));
+    }
+
+    showNext(0);
+    if (bgUrls.length > 1) setInterval(() => showNext(0), 10000);
+  }
+
+  /* ---------- ข้อมูลรายชื่อ ---------- */
+  const roster = {
+    "จันทร์": ["นนท์", "ปอนด์", "เอมมี่", "วุ้นเส้น", "เติ้ล"],
+    "อังคาร": ["ออกัส", "โปรแกรม", "นาร์เนีย", "ปลายฟ้า", "มายด์มิ้นท์"],
+    "พุธ": ["พ็อตเตอร์", "แอ้ม", "ปังปอนด์", "ไนท์", "ออมสิน"],
+    "พฤหัสบดี": ["เอิงเอย", "พีพีหล่อสุด", "อาร์เซนอล", "เตย", "มิว"],
+    "ศุกร์": ["เบสท์", "พัตเตอร์", "โตมร", "ต้นกล้า", "กวาง"]
+  };
+
+  const dayConfig = {
+    "จันทร์": { en: "Monday", bg: "#FFD444", color: "#2b2200" },
+    "อังคาร": { en: "Tuesday", bg: "#FF85A1", color: "#4a0f22" },
+    "พุธ": { en: "Wednesday", bg: "#2EC4B6", color: "#043d38" },
+    "พฤหัสบดี": { en: "Thursday", bg: "#FF9F1C", color: "#442a00" },
+    "ศุกร์": { en: "Friday", bg: "#8ACFF8", color: "#00395a" }
+  };
+
+  const ST = {
+    "น": { cls: "s-n", icon: "⏳", label: "ยังไม่เช็ค", next: "ท" },
+    "ท": { cls: "s-p", icon: "✅", label: "ทำเวร", next: "ล" },
+    "ล": { cls: "s-l", icon: "📝", label: "ลา", next: "ข" },
+    "ข": { cls: "s-a", icon: "⚠️", label: "ขาด", next: "น" }
+  };
+  const PETS = ["🐶","🐱","🐰","🦊","🐼","🐨","🐯","🐸","🐵","🦁","🐧","🐮","🦄","🐙"];
+  const DAYS = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
+  const THAI_MONTH_NAMES = [
+    "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
+    "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
+  ];
+
+  let studentStatus = {};
+  let previousStatusMap = {};
+  let touchedInSession = {};
+  let activeDateStr = "";
+  let currentDay = "";
+
+  let isLoggedIn = false;
+  let isAdminMode = false;
+  let isTeacherMode = false;
+  let verifiedStudentId = "";
+  let verifiedStudentName = "";
+  let teacherCodeUsed = "";
+  let adminCredentials = null;
+  let pastWeekCache = null;
+  let uncheckedAbsentCache = null;
+  let uaOnlyMissedFilter = true;
+
+  let dutyPhotosList = [];
+  let boardPhotosList = [];
+  let deskPhotosList = [];
+  let floorPhotosList = [];
+  let isProcessingImages = false;
+  let cachedGps = null;
+  let lastGpsCode = null;
+
+  /* ============================================================
+     🤖 ระบบ AI ตรวจนับจำนวนคนในภาพ
+     ============================================================ */
+  let cocoModelInstance = null;
+  let cocoModelPromise = null;
+  let cocoModelReady = false;
+  let cocoModelFailed = false;
+  let cocoLastErrorMsg = "";
+
+  function loadExternalScript(urls) {
+    return new Promise(async (resolve, reject) => {
+      for (let i = 0; i < urls.length; i++) {
+        try {
+          await new Promise((res, rej) => {
+            const s = document.createElement("script");
+            s.src = urls[i];
+            s.crossOrigin = "anonymous";
+            s.onload = () => res();
+            s.onerror = () => { s.remove(); rej(new Error("โหลดสคริปต์ไม่สำเร็จ")); };
+            document.head.appendChild(s);
+          });
+          return resolve(true);
+        } catch (err) {}
+      }
+      reject(new Error("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์โมเดล AI ได้"));
+    });
+  }
+
+  function loadCocoModel(forceRetry) {
+    if (cocoModelInstance && cocoModelReady) return Promise.resolve(cocoModelInstance);
+    if (forceRetry) {
+      cocoModelPromise = null;
+      cocoModelFailed = false;
+      cocoLastErrorMsg = "";
+    }
+    if (cocoModelPromise) return cocoModelPromise;
+
+    cocoModelPromise = (async () => {
+      try {
+        if (!window.tf) {
+          await loadExternalScript([
+            "https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js",
+            "https://unpkg.com/@tensorflow/tfjs@4.20.0/dist/tf.min.js"
+          ]);
+        }
+        try {
+          await window.tf.ready();
+          if (!window.tf.getBackend()) {
+            await window.tf.setBackend("cpu");
+            await window.tf.ready();
+          }
+        } catch (backendErr) {
+          try { await window.tf.setBackend("cpu"); await window.tf.ready(); } catch (cpuErr) {}
+        }
+
+        if (!window.cocoSsd) {
+          await loadExternalScript([
+            "https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js",
+            "https://unpkg.com/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"
+          ]);
+        }
+
+        const model = await Promise.race([
+          window.cocoSsd.load({ base: "lite_mobilenet_v2" }),
+          new Promise((_, rej) => setTimeout(() => rej(new Error("หมดเวลาดาวน์โหลดโมเดล")), 45000))
+        ]);
+
+        cocoModelInstance = model;
+        cocoModelReady = true;
+        cocoModelFailed = false;
+        cocoLastErrorMsg = "";
+        return model;
+      } catch (err) {
+        cocoModelFailed = true;
+        cocoLastErrorMsg = (err && err.message) ? err.message : "อินเทอร์เน็ตช้าหรือถูกบล็อก";
+        cocoModelPromise = null;
+        return null;
+      }
+    })();
+
+    return cocoModelPromise;
+  }
+
+  setTimeout(() => { loadCocoModel(false); }, 1000);
+
+  function detectPeopleInFile(file) {
+    return new Promise((resolve) => {
+      const fallbackUrl = URL.createObjectURL(file);
+      const img = new Image();
+
+      img.onload = async () => {
+        try {
+          const MAX_AI_DIM = 960;
+          let w = img.naturalWidth || img.width || 800;
+          let h = img.naturalHeight || img.height || 600;
+          if (w > MAX_AI_DIM || h > MAX_AI_DIM) {
+            if (w > h) { h = Math.round((h * MAX_AI_DIM) / w); w = MAX_AI_DIM; }
+            else { w = Math.round((w * MAX_AI_DIM) / h); h = MAX_AI_DIM; }
+          }
+
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+
+          const model = await loadCocoModel(false);
+          if (!model) return resolve({ status: "error", count: 0, detections: [], annotatedUrl: fallbackUrl });
+
+          const predictions = await model.detect(canvas, 25, 0.36);
+          const people = predictions.filter(p => p.class === "person");
+
+          const lineWidth = Math.max(3, Math.round(w * 0.006));
+          const labelFont = Math.max(14, Math.round(w * 0.025));
+          ctx.font = `bold ${labelFont}px 'Prompt', 'Sarabun', sans-serif`;
+
+          people.forEach((p, idx) => {
+            const [bx, by, bw, bh] = p.bbox;
+            const pct = Math.round(p.score * 100);
+            const tag = `คนที่ ${idx + 1} (${pct}%)`;
+
+            ctx.strokeStyle = "#22c55e";
+            ctx.lineWidth = lineWidth;
+            ctx.strokeRect(bx, by, bw, bh);
+
+            const textW = ctx.measureText(tag).width + 12;
+            const textH = labelFont + 8;
+            const tagY = by - textH >= 0 ? by - textH : by;
+            ctx.fillStyle = "rgba(22, 163, 74, 0.94)";
+            ctx.fillRect(bx, tagY, textW, textH);
+            ctx.fillStyle = "#ffffff";
+            ctx.fillText(tag, bx + 6, tagY + labelFont);
+          });
+
+          canvas.toBlob((blob) => {
+            if (blob) {
+              URL.revokeObjectURL(fallbackUrl);
+              resolve({ status: "done", count: people.length, detections: people, annotatedUrl: URL.createObjectURL(blob) });
+            } else {
+              resolve({ status: "done", count: people.length, detections: people, annotatedUrl: fallbackUrl });
+            }
+          }, "image/jpeg", 0.82);
+
+        } catch (err) {
+          cocoLastErrorMsg = (err && err.message) ? err.message : "ประมวลผลภาพไม่สำเร็จ";
+          resolve({ status: "error", count: 0, detections: [], annotatedUrl: fallbackUrl });
+        }
+      };
+
+      img.onerror = () => resolve({ status: "error", count: 0, detections: [], annotatedUrl: fallbackUrl });
+      img.src = fallbackUrl;
+    });
+  }
+
+  function evaluateAiCountState() {
+    const checkedNames = getRoundPresentNames();
+    const prevCheckedNames = getPreviouslyCheckedPresentNames();
+    const checkedCount = checkedNames.length;
+    const photoCount = dutyPhotosList.length;
+
+    if (photoCount === 0) {
+      return {
+        hasPhotos: false, checkedCount, prevCheckedCount: prevCheckedNames.length, prevCheckedNames,
+        maxInOnePhoto: 0, sumAcrossPhotos: 0, effectiveCount: 0, minRequired: 0, needsReason: false, watermarkLine: ""
+      };
+    }
+
+    const donePhotos = dutyPhotosList.filter(p => p.aiStatus === "done");
+    const errorPhotos = dutyPhotosList.filter(p => p.aiStatus === "error");
+    const pendingPhotos = dutyPhotosList.filter(p => p.aiStatus === "pending");
+
+    const maxInOnePhoto = donePhotos.reduce((m, p) => Math.max(m, p.aiPersonCount || 0), 0);
+    const sumAcrossPhotos = donePhotos.reduce((s, p) => s + (p.aiPersonCount || 0), 0);
+    const effectiveCount = sumAcrossPhotos;
+    const minRequired = checkedCount;
+
+    let needsReason = false;
+    let watermarkLine = "";
+
+    if (pendingPhotos.length > 0) {
+      watermarkLine = `ตรวจนับ: กำลังประมวลผล (เช็คเวรรอบนี้ ${checkedCount} คน)`;
+    } else if (donePhotos.length === 0 && errorPhotos.length > 0) {
+      watermarkLine = `ตรวจนับ: โหมดสำรอง (เช็คเวรรอบนี้ ${checkedCount} คน)`;
+    } else if (checkedCount === 0) {
+      watermarkLine = `ตรวจนับ: พบ ${effectiveCount} คน (ยังไม่ติ๊กชื่อเวรรอบนี้)`;
+    } else if (effectiveCount > checkedCount) {
+      needsReason = true;
+      const reasonEl = $("aiMismatchReason");
+      const reasonVal = reasonEl ? reasonEl.value.trim() : "";
+      watermarkLine = reasonVal
+        ? `ตรวจนับ: พบ ${effectiveCount} คน/เช็ครอบนี้ ${checkedCount} คน (เกินเนื่องจาก: ${reasonVal})`
+        : `ตรวจนับ: พบ ${effectiveCount} คน เกินจากที่เช็ครอบนี้ ${checkedCount} คน`;
+    } else if (effectiveCount < checkedCount) {
+      needsReason = true;
+      const reasonEl = $("aiMismatchReason");
+      const reasonVal = reasonEl ? reasonEl.value.trim() : "";
+      watermarkLine = reasonVal
+        ? `ตรวจนับ: พบ ${effectiveCount} คน/เช็ครอบนี้ ${checkedCount} คน (ขาดเนื่องจาก: ${reasonVal})`
+        : `ตรวจนับ: พบ ${effectiveCount} คน ไม่ครบตามที่เช็ครอบนี้ ${checkedCount} คน`;
+    } else {
+      watermarkLine = `ตรวจนับ: พบ ${effectiveCount} คน `;
+    }
+
+    return {
+      hasPhotos: true, checkedCount, prevCheckedCount: prevCheckedNames.length, prevCheckedNames,
+      maxInOnePhoto, sumAcrossPhotos, effectiveCount, minRequired,
+      isPending: pendingPhotos.length > 0,
+      isFallback: donePhotos.length === 0 && errorPhotos.length > 0,
+      needsReason, watermarkLine
+    };
+  }
+
+  function refreshAiComparisonUI() {
+    const panel = $("aiCounterPanel");
+    if (!panel) return;
+    if (!dutyPhotosList || dutyPhotosList.length === 0) {
+      panel.style.display = "none";
+      return;
+    }
+
+    panel.style.display = "block";
+    const info = evaluateAiCountState();
+    const badge = $("aiModelBadge");
+    const banner = $("aiStatusBanner");
+    const mismatchBox = $("aiMismatchBox");
+
+    $("aiCheckedLabel").textContent = info.prevCheckedCount > 0 ? "เช็คทำเวรรอบนี้ (ท)" : "เช็คทำเวร (ท)";
+    $("aiCheckedCount").textContent = `${info.checkedCount} คน`;
+    $("aiCheckedSub").textContent = info.prevCheckedCount > 0 ? `เช็คก่อนหน้าแล้ว ${info.prevCheckedCount} คน` : "จำนวนที่ติ๊กชื่อ";
+    $("aiMinRequired").textContent = `${info.minRequired} คน`;
+
+    if (info.isPending) {
+      badge.className = "ai-model-badge";
+      badge.textContent = "⏳ AI กำลังสแกน...";
+      $("aiDetectedCount").textContent = "...";
+      $("aiDetectedSub").textContent = "กำลังประมวลผล";
+      banner.className = "ai-status-banner st-info";
+      banner.textContent = "🤖 AI กำลังดาวน์โหลดสมองกลและนับจำนวนคนในภาพ โปรดรอสักครู่...";
+      mismatchBox.style.display = "none";
+    } else if (info.isFallback) {
+      badge.className = "ai-model-badge warn";
+      badge.textContent = "⚠️ โหมดสำรอง";
+      $("aiDetectedCount").textContent = "-";
+      $("aiDetectedSub").textContent = "โหลดโมเดลไม่สำเร็จ";
+      banner.className = "ai-status-banner st-info";
+      banner.innerHTML = `⚠️ โหลดโมเดล AI ไม่สำเร็จ (${cocoLastErrorMsg || "อินเทอร์เน็ตช้า"}) — ระบบอนุญาตให้ส่งรูปภาพได้ตามปกติ หรือ <button type="button" onclick="retryAiScanAllPhotos()" style="margin-left:4px; padding:4px 10px; border-radius:8px; border:none; background:#FFD444; color:#1d2b36; font-family:'Prompt',sans-serif; font-size:12.5px; font-weight:700; cursor:pointer;">🔄 ลองนับใหม่อีกครั้ง</button>`;
+      mismatchBox.style.display = "none";
+    } else {
+      badge.className = "ai-model-badge ready";
+      badge.textContent = "🟢 ตรวจนับสำเร็จ";
+      $("aiDetectedCount").textContent = `${info.effectiveCount} คน`;
+      $("aiDetectedSub").textContent = dutyPhotosList.length > 1 ? `รวม ${dutyPhotosList.length} รูป (สูงสุด ${info.maxInOnePhoto}/รูป)` : "จากภาพที่แนบ";
+
+      const mismatchLabel = $("aiMismatchLabel");
+      const mismatchInput = $("aiMismatchReason");
+
+      if (info.checkedCount === 0) {
+        banner.className = "ai-status-banner st-info";
+        banner.textContent = info.prevCheckedCount > 0
+          ? `ตรวจพบคนในภาพ ${info.effectiveCount} คน — กรุณาแตะเลือกชื่อผู้ที่มาทำเวรเพิ่มในรอบนี้ให้เป็น "ทำเวร (ท)"`
+          : `ตรวจพบคนในภาพ ${info.effectiveCount} คน — กรุณาแตะเลือกชื่อเพื่อนที่ "ทำเวร (ท)" ด้านบนเพื่อเปรียบเทียบจำนวน`;
+        mismatchBox.style.display = "none";
+      } else if (info.effectiveCount > info.checkedCount) {
+        const extra = info.effectiveCount - info.checkedCount;
+        banner.className = "ai-status-banner st-warn";
+        banner.textContent = `⚠️ พบคนในภาพ ${info.effectiveCount} คน ซึ่งเกินกว่าจำนวนที่เช็คทำเวรรอบนี้ (${info.checkedCount} คน) อยู่ ${extra} คน — กรุณาพิมพ์ระบุสาเหตุด้านล่างก่อนกดส่ง`;
+        if (mismatchLabel) mismatchLabel.textContent = "⚠️ คนในภาพเกินจำนวนที่เช็ครอบนี้ กรุณาพิมพ์ระบุสาเหตุ (จะบันทึกลงลายน้ำ):";
+        if (mismatchInput) mismatchInput.placeholder = "เช่น มีเพื่อนในห้องที่ไม่ใช่เวรติดเข้ามาในเฟรม...";
+        mismatchBox.style.display = "block";
+      } else if (info.effectiveCount < info.checkedCount) {
+        const missing = info.checkedCount - info.effectiveCount;
+        banner.className = "ai-status-banner st-warn";
+        banner.textContent = `⚠️ พบคนในภาพ ${info.effectiveCount} คน ซึ่งขาด/ไม่ครบตามจำนวนที่เช็คทำเวรรอบนี้ (${info.checkedCount} คน) ขาดไป ${missing} คน — กรุณาพิมพ์ระบุสาเหตุด้านล่างก่อนกดส่ง`;
+        if (mismatchLabel) mismatchLabel.textContent = "⚠️ คนในภาพไม่ครบตามจำนวนที่เช็ครอบนี้ กรุณาพิมพ์ระบุสาเหตุ (จะบันทึกลงลายน้ำ):";
+        if (mismatchInput) mismatchInput.placeholder = "เช่น เพื่อนเป็นคนถือกล้องถ่ายรูป / เพื่อนนำขยะไปทิ้ง...";
+        mismatchBox.style.display = "block";
+      } else {
+        banner.className = "ai-status-banner st-ok";
+        banner.textContent = `✅ ผ่านเกณฑ์: พบคนในภาพ ${info.effectiveCount} คน (ครบตรงตามจำนวนที่เช็คทำเวร ${info.checkedCount} คน)`;
+        mismatchBox.style.display = "none";
+      }
+    }
+
+    const strip = $("aiAnnotatedStrip");
+    strip.innerHTML = "";
+    dutyPhotosList.forEach((p, idx) => {
+      const card = document.createElement("div");
+      card.className = "ai-anno-card";
+      card.setAttribute("role", "button");
+      card.tabIndex = 0;
+
+      const previewSrc = p.aiAnnotatedUrl || "";
+      const capText = p.aiStatus === "pending"
+        ? `รูปที่ ${idx + 1}: กำลังสแกน...`
+        : p.aiStatus === "done"
+          ? `รูปที่ ${idx + 1}: พบ ${p.aiPersonCount} คน (แตะขยาย)`
+          : `รูปที่ ${idx + 1}: พร้อมส่ง`;
+
+      if (previewSrc) {
+        const im = document.createElement("img");
+        im.src = previewSrc;
+        im.alt = capText;
+        card.appendChild(im);
+      }
+
+      const cap = document.createElement("div");
+      cap.className = "ai-anno-cap";
+      cap.textContent = capText;
+      card.appendChild(cap);
+
+      card.addEventListener("click", function(ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openAiPreviewModal(idx);
+      });
+
+      strip.appendChild(card);
+    });
+  }
+
+  function openAiPreviewModal(photoIndex) {
+    const item = dutyPhotosList[photoIndex];
+    if (!item) return;
+    const displayUrl = item.aiAnnotatedUrl || URL.createObjectURL(item.file);
+    Swal.fire({
+      title: item.aiStatus === "done" ? `ผลการสแกนรูปที่ ${photoIndex + 1} (พบ ${item.aiPersonCount} คน)` : `ภาพตัวอย่างรูปที่ ${photoIndex + 1}`,
+      html: `<p style="font-size:13px; color:#475569; margin:0 0 8px;">กรอบสีเขียวคือตำแหน่งบุคคลที่ AI ตรวจพบในภาพ</p><img src="${displayUrl}" style="width:100%; max-height:68vh; object-fit:contain; border-radius:12px; display:block; margin:0 auto; background:#0f172a;">`,
+      confirmButtonText: "ปิด",
+      confirmButtonColor: "#006199",
+      padding: "12px"
+    });
+  }
+
+  async function retryAiScanAllPhotos() {
+    if (!dutyPhotosList || dutyPhotosList.length === 0) return;
+    dutyPhotosList.forEach(p => { p.aiStatus = "pending"; });
+    refreshAiComparisonUI();
+    await loadCocoModel(true);
+    for (let i = 0; i < dutyPhotosList.length; i++) {
+      const item = dutyPhotosList[i];
+      const aiRes = await detectPeopleInFile(item.file);
+      item.aiStatus = aiRes.status;
+      item.aiPersonCount = aiRes.count;
+      item.aiDetections = aiRes.detections;
+      item.aiAnnotatedUrl = aiRes.annotatedUrl;
+      refreshAiComparisonUI();
+    }
+  }
+
+  /* ---------- ป๊อปอัปเข้าสู่ระบบบุคลากร ---------- */
+  function openStaffLoginModal() {
+    switchStaffTab("teacher");
+    $("staffLoginModal").style.display = "flex";
+    setTimeout(() => $("gateTeacherCodeInput").focus(), 80);
+  }
+  function closeStaffLoginModal() { $("staffLoginModal").style.display = "none"; }
+  function switchStaffTab(role) {
+    if (role === "admin") {
+      $("tabRoleTeacher").className = "staff-role-tab";
+      $("tabRoleAdmin").className = "staff-role-tab active admin-tab";
+      $("staffPaneTeacher").style.display = "none";
+      $("staffPaneAdmin").style.display = "block";
+      setTimeout(() => $("gateAdminUserInput").focus(), 60);
+    } else {
+      $("tabRoleTeacher").className = "staff-role-tab active teacher-tab";
+      $("tabRoleAdmin").className = "staff-role-tab";
+      $("staffPaneTeacher").style.display = "block";
+      $("staffPaneAdmin").style.display = "none";
+      setTimeout(() => $("gateTeacherCodeInput").focus(), 60);
+    }
+  }
+
+  function updateDigitalClock() {
+    const now = new Date();
+    const p = n => String(n).padStart(2, "0");
+    $("digitalClock").textContent = `⏰ ${p(now.getHours())}:${p(now.getMinutes())}:${p(now.getSeconds())} น.`;
+  }
+  updateDigitalClock();
+  setInterval(updateDigitalClock, 1000);
+
+  (function () {
+    const icons = ["⚛️", "🧬", "🔬", "🧪", "✨", "🛰️"];
+    for (let i = 0; i < 10; i++) {
+      const s = document.createElement("span");
+      s.textContent = icons[i % icons.length];
+      s.style.left = (i * 10 + Math.random() * 5) + "%";
+      s.style.fontSize = (18 + Math.random() * 16) + "px";
+      s.style.animationDuration = (15 + Math.random() * 12) + "s";
+      s.style.animationDelay = (-Math.random() * 20) + "s";
+      $("floaty").appendChild(s);
+    }
+  })();
+
+  Object.keys(roster).forEach(day => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "pill";
+    b.id = "admin_pill_" + day;
+    b.textContent = day;
+    b.setAttribute("role", "tab");
+    b.onclick = () => selectAdminWeekday(day);
+    $("adminPills").appendChild(b);
+  });
+
+  /* ---------- ระบบ GPS ---------- */
+  function updateGpsGateUI() {
+    const box = $("gpsGateBox"), ico = $("gpsGateIco"), title = $("gpsGateTitle"), sub = $("gpsGateSub"), btn = $("gpsGateBtn");
+    if (cachedGps && cachedGps.lat && cachedGps.lon) {
+      box.className = "gps-gate-box gps-ok";
+      ico.textContent = "✅";
+      title.textContent = "อนุญาตตำแหน่ง (GPS) เรียบร้อยแล้ว";
+      sub.textContent = `พิกัดปัจจุบัน: ${cachedGps.lat}, ${cachedGps.lon}`;
+      btn.textContent = "ยืนยันแล้ว";
+      $("sessionGpsLabel").textContent = `📍 ${cachedGps.lat}, ${cachedGps.lon}`;
+    } else if (lastGpsCode === 1) {
+      box.className = "gps-gate-box gps-err";
+      ico.textContent = "🚫";
+      title.textContent = "สิทธิ์ตำแหน่ง (GPS) ถูกปิดกั้น!";
+      sub.textContent = "กรุณาเปิดสิทธิ์ตำแหน่ง (Location) ในเบราว์เซอร์ แล้วกดปุ่ม 'วิธีเปิดสิทธิ์ GPS'";
+      btn.textContent = "วิธีเปิดสิทธิ์ GPS";
+    } else {
+      box.className = "gps-gate-box";
+      ico.textContent = "📍";
+      title.textContent = "กรุณาอนุญาตการเข้าถึงตำแหน่ง (GPS)";
+      sub.textContent = "จำเป็นต้องเปิดตำแหน่ง GPS จึงจะสามารถเข้าสู่ระบบและอัปโหลดข้อมูลได้";
+      btn.textContent = "อนุญาต GPS";
+    }
+  }
+
+  function formatPhotoGpsText(photoItem) {
+    if (photoItem && photoItem.exifGps && photoItem.exifGps.lat && photoItem.exifGps.lon) {
+      return `${photoItem.exifGps.lat}, ${photoItem.exifGps.lon} (จากภาพ)`;
+    }
+    if (cachedGps && cachedGps.lat && cachedGps.lon) {
+      return `${cachedGps.lat}, ${cachedGps.lon} (จากอุปกรณ์)`;
+    }
+    return "รอการอนุญาตพิกัด GPS";
+  }
+
+  function syncGpsToExistingPhotos() {
+    [dutyPhotosList, boardPhotosList, deskPhotosList, floorPhotosList].forEach(list => {
+      list.forEach(p => {
+        p.gpsSource = (p.exifGps && p.exifGps.lat) ? "photo" : (cachedGps ? "device" : "none");
+        p.gpsText = formatPhotoGpsText(p);
+      });
+    });
+  }
+
+  function requestGpsPositionSync(highAccuracy, timeoutMs) {
+    return new Promise((resolve) => {
+      if (!navigator.geolocation) {
+        lastGpsCode = 0; cachedGps = null; updateGpsGateUI();
+        return resolve({ ok: false, code: 0 });
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          cachedGps = { lat: pos.coords.latitude.toFixed(6), lon: pos.coords.longitude.toFixed(6) };
+          lastGpsCode = null; syncGpsToExistingPhotos(); updateGpsGateUI();
+          resolve({ ok: true, coords: cachedGps });
+        },
+        (err) => {
+          lastGpsCode = err.code;
+          if (err.code === 1) cachedGps = null;
+          updateGpsGateUI();
+          resolve({ ok: false, code: err.code });
+        },
+        { enableHighAccuracy: highAccuracy, timeout: timeoutMs, maximumAge: 60000 }
+      );
+    });
+  }
+
+  async function ensureMandatoryGpsPermission(retryAction) {
+    if (navigator.permissions && navigator.permissions.query) {
+      try {
+        const perm = await navigator.permissions.query({ name: "geolocation" });
+        if (perm.state === "denied") {
+          cachedGps = null; lastGpsCode = 1; updateGpsGateUI();
+          showGpsRequiredAlert(true, retryAction);
+          return false;
+        }
+      } catch (e) {}
+    }
+
+    if (cachedGps && cachedGps.lat && cachedGps.lon) { updateGpsGateUI(); return true; }
+
+    Swal.fire({
+      title: "กำลังขออนุญาตตำแหน่ง (GPS)...",
+      text: "กรุณากด 'อนุญาต (Allow)' เมื่อหน้าเว็บสอบถามสิทธิ์ตำแหน่ง",
+      allowOutsideClick: false,
+      didOpen: () => Swal.showLoading()
+    });
+
+    let gpsRes = await requestGpsPositionSync(false, 8000);
+    if (!gpsRes.ok && gpsRes.code !== 1) gpsRes = await requestGpsPositionSync(true, 10000);
+    Swal.close();
+
+    if (cachedGps && cachedGps.lat && cachedGps.lon) return true;
+    showGpsRequiredAlert(lastGpsCode === 1, retryAction);
+    return false;
+  }
+
+  async function handleManualGpsRequest() {
+    if (lastGpsCode === 1) { showGpsRequiredAlert(true, null); return; }
+    await ensureMandatoryGpsPermission(null);
+  }
+
+  function showGpsRequiredAlert(isDenied, retryCallback) {
+    Swal.fire({
+      icon: isDenied ? "error" : "warning",
+      title: isDenied ? "จำเป็นต้องอนุญาต GPS!" : "กรุณาอนุญาตตำแหน่ง (GPS)",
+      text: "กรุณาเปิดสิทธิ์ตำแหน่ง (Location) ในเบราว์เซอร์และอุปกรณ์เพื่อดำเนินการต่อ",
+      showCancelButton: !!retryCallback,
+      confirmButtonText: retryCallback ? "🔄 ลองอีกครั้ง" : "เข้าใจแล้ว",
+      cancelButtonText: "ปิด",
+      confirmButtonColor: "#22a55b"
+    }).then((res) => {
+      if (res.isConfirmed && typeof retryCallback === "function") retryCallback();
+    });
+  }
+
+  (function initGatewayGps() {
+    requestGpsPositionSync(false, 8000).then(res => { if (res.ok) requestGpsPositionSync(true, 10000); });
+  })();
+
+  /* ---------- ระบบเข้าสู่ระบบผ่าน API ---------- */
+  function validateAllowedStudentIds(rawIdStr) {
+    const parts = rawIdStr.split(",").map(s => s.trim()).filter(Boolean);
+    if (parts.length === 0) return { ok: false, msg: "กรุณากรอกเลขประจำตัวนักเรียน 5 หลัก" };
+    if (ALLOWED_STUDENT_IDS.size > 0) {
+      const invalid = parts.filter(id => !ALLOWED_STUDENT_IDS.has(id));
+      if (invalid.length > 0) {
+        return { ok: false, msg: `เลขประจำตัว "${invalid.join(", ")}" ไม่อยู่ในรายชื่อนักเรียนที่อนุญาต` };
+      }
+    }
+    return { ok: true, cleanStr: parts.join(", ") };
+  }
+
+  async function loginAsStudent() {
+    const rawId = $("gateStudentIdInput").value.trim();
+    const check = validateAllowedStudentIds(rawId);
+    if (!check.ok) {
+      Swal.fire({ icon: "error", title: "เลขประจำตัวไม่ถูกต้อง!", text: check.msg, confirmButtonColor: "#006199" });
+      $("gateStudentIdInput").focus();
+      return;
+    }
+
+    const gpsReady = await ensureMandatoryGpsPermission(loginAsStudent);
+    if (!gpsReady) return;
+
+    const btn = $("btnGateStudent");
+    btn.disabled = true;
+    btn.textContent = "⏳ กำลังตรวจสอบสิทธิ์...";
+
+    try {
+      const res = await callGasApi("verifyStudent", { rawIdStr: check.cleanStr });
+      if (res && res.success) {
+        isLoggedIn = true; isAdminMode = false; isTeacherMode = false;
+        verifiedStudentId = res.studentId;
+        verifiedStudentName = (res.studentName || STUDENT_DIRECTORY[res.studentId] || "").trim();
+        teacherCodeUsed = ""; adminCredentials = null;
+        $("adminSection").style.display = "none";
+
+        const hasName = verifiedStudentName.length > 0;
+        Swal.fire({
+          icon: "success",
+          title: hasName ? `ยินดีต้อนรับ ${verifiedStudentName}` : "เข้าสู่ระบบสำเร็จ",
+          text: `รหัสประจำตัว: ${verifiedStudentId}`,
+          timer: 1600,
+          showConfirmButton: false
+        });
+        enterMainApp(hasName ? `🎓 ${verifiedStudentName} (รหัส: ${verifiedStudentId})` : `🎓 นักเรียนรหัส: ${verifiedStudentId}`);
+      } else {
+        Swal.fire({ icon: "error", title: "เข้าสู่ระบบไม่สำเร็จ", text: (res && res.message) || "เลขประจำตัวไม่ถูกต้อง", confirmButtonColor: "#006199" });
+      }
+    } catch (e) {
+      Swal.fire({ icon: "error", title: "เชื่อมต่อไม่สำเร็จ", text: e.message || "กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่", confirmButtonColor: "#006199" });
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "🚀 เข้าสู่ระบบนักเรียน";
+    }
+  }
+
+  async function loginAsTeacher() {
+    const code = $("gateTeacherCodeInput").value.trim();
+    if (!code) {
+      Swal.fire({ icon: "warning", title: "กรุณากรอกรหัส", text: "กรุณากรอกรหัสเข้าสู่ระบบสำหรับคุณครู", confirmButtonColor: "#0284c7" });
+      $("gateTeacherCodeInput").focus();
+      return;
+    }
+
+    const btn = $("btnGateTeacher");
+    btn.disabled = true;
+    btn.textContent = "⏳ กำลังตรวจสอบ...";
+
+    try {
+      const res = await callGasApi("verifyTeacher", { teacherCode: code });
+      if (res && res.success) {
+        isLoggedIn = true; isTeacherMode = true; isAdminMode = false;
+        verifiedStudentId = ""; verifiedStudentName = "";
+        teacherCodeUsed = code; adminCredentials = null;
+        pastWeekCache = null; uncheckedAbsentCache = null;
+
+        const tName = res.teacherName || "คุณครู";
+        closeStaffLoginModal();
+        $("adminSection").style.display = "block";
+        $("adminRetroFields").style.display = "none";
+        $("staffRoleTitle").textContent = `👩‍🏫 เข้าสู่ระบบสำหรับคุณครู (${tName})`;
+        $("btnStaffLogout").textContent = "ออกจากระบบคุณครู";
+
+        Swal.fire({ icon: "success", title: `ยินดีต้อนรับ ${tName}`, timer: 1500, showConfirmButton: false });
+        enterMainApp(`👩‍🏫 ${tName}`);
+      } else {
+        Swal.fire({ icon: "error", title: "รหัสไม่ถูกต้อง", text: (res && res.message) || "รหัสสำหรับคุณครูไม่ถูกต้อง", confirmButtonColor: "#0284c7" });
+      }
+    } catch (e) {
+      Swal.fire({ icon: "error", title: "เชื่อมต่อไม่สำเร็จ", text: e.message, confirmButtonColor: "#0284c7" });
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "เข้าสู่ระบบคุณครู";
+    }
+  }
+
+  async function loginAsAdmin() {
+    const u = $("gateAdminUserInput").value.trim();
+    const p = $("gateAdminPassInput").value.trim();
+    if (!u || !p) {
+      Swal.fire({ icon: "warning", title: "กรอกข้อมูลไม่ครบ", text: "กรุณากรอก Username และ Password ของผู้ดูแลระบบ", confirmButtonColor: "#006199" });
+      return;
+    }
+
+    const gpsReady = await ensureMandatoryGpsPermission(loginAsAdmin);
+    if (!gpsReady) return;
+
+    const btn = $("btnGateAdmin");
+    btn.disabled = true;
+    btn.textContent = "⏳ กำลังตรวจสอบ...";
+
+    try {
+      const res = await callGasApi("verifyAdmin", { username: u, password: p });
+      if (res && res.success) {
+        isLoggedIn = true; isAdminMode = true; isTeacherMode = false;
+        verifiedStudentId = ""; verifiedStudentName = "";
+        teacherCodeUsed = ""; adminCredentials = { username: u, password: p };
+        pastWeekCache = null; uncheckedAbsentCache = null;
+
+        const aName = res.adminName || "ผู้ดูแลระบบ (Admin)";
+        closeStaffLoginModal();
+        $("adminSection").style.display = "block";
+        $("adminRetroFields").style.display = "grid";
+        $("staffRoleTitle").textContent = `✅ สำหรับ${aName} (สามารถเช็กย้อนหลังและดูรายงานย้อนหลังได้)`;
+        $("btnStaffLogout").textContent = "ออกจากระบบผู้ดูแล";
+
+        Swal.fire({ icon: "success", title: `ยินดีต้อนรับ ${aName}`, timer: 1500, showConfirmButton: false });
+        enterMainApp(`🛡️ ${aName}`);
+      } else {
+        Swal.fire({ icon: "error", title: "เข้าสู่ระบบไม่สำเร็จ", text: (res && res.message) || "Username หรือ Password ไม่ถูกต้อง", confirmButtonColor: "#006199" });
+      }
+    } catch (e) {
+      Swal.fire({ icon: "error", title: "เชื่อมต่อไม่สำเร็จ", text: e.message, confirmButtonColor: "#006199" });
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "เข้าสู่ระบบผู้ดูแลระบบ";
+    }
+  }
+
+  function enterMainApp(roleLabel) {
+    $("sessionUserLabel").textContent = roleLabel;
+    $("sessionGpsLabel").textContent = cachedGps ? `📍 ${cachedGps.lat}, ${cachedGps.lon}` : "📍 โหมดดูข้อมูล";
+    $("gatewayScreen").style.display = "none";
+    $("mainAppScreen").style.display = "block";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    const today = getTodayStr();
+    $("adminDateInput").value = today;
+    loadDateView(today);
+  }
+
+  function logoutToGateway() {
+    isLoggedIn = false; isAdminMode = false; isTeacherMode = false;
+    verifiedStudentId = ""; verifiedStudentName = "";
+    teacherCodeUsed = ""; adminCredentials = null;
+    pastWeekCache = null; uncheckedAbsentCache = null;
+
+    closeStaffLoginModal();
+    closePastWeekPhotosModal();
+    closeUncheckedAbsentModal();
+
+    $("gateStudentIdInput").value = "";
+    $("gateTeacherCodeInput").value = "";
+    $("gateAdminUserInput").value = "";
+    $("gateAdminPassInput").value = "";
+    $("adminNicknameInput").value = "";
+    $("adminStudentIdInput").value = "";
+    $("adminSection").style.display = "none";
+    resetPhotos();
+
+    $("mainAppScreen").style.display = "none";
+    $("gatewayScreen").style.display = "block";
+    updateGpsGateUI();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function getTodayStr() {
+    const now = new Date();
+    const p = n => String(n).padStart(2, "0");
+    return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+  }
+
+  function formatThaiDateFull(dateStr) {
+    if (!dateStr) return "";
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const dt = new Date(y, m - 1, d);
+    return `วัน${DAYS[dt.getDay()] || ""}ที่ ${d} ${THAI_MONTH_NAMES[m - 1] || ""} พ.ศ. ${y + 543}`;
+  }
+
+  function checkCutoffState() {
+    const now = new Date();
+    const isAfter18 = now.getHours() >= 18;
+    const banner = $("closedBanner");
+    const btn = $("btnSubmit");
+
+    if (isTeacherMode) {
+      banner.style.display = "none";
+      $("uploadAndSubmitWrap").style.display = "none";
+      $("btnMarkAll").style.display = "none";
+      $("roleHint").textContent = "👩‍🏫 โหมดคุณครู: แสดงผลการทำเวรของนักเรียนในวันที่เลือก (ดูข้อมูลอย่างเดียว)";
+      return false;
+    } else {
+      $("uploadAndSubmitWrap").style.display = "block";
+      $("btnMarkAll").style.display = "inline-block";
+      $("roleHint").textContent = "แตะชื่อ: ⏳ ยังไม่เช็ค → ✅ ทำเวร → 📝 ลา → ⚠️ ขาด → กลับมายังไม่เช็ค";
+    }
+
+    if (!isAdminMode && isAfter18) {
+      banner.style.display = "block";
+      btn.disabled = true;
+      btn.textContent = "🔒 ปิดรับข้อมูลหลัง 18:00 น.";
+      return true;
+    } else {
+      banner.style.display = "none";
+      if (!currentDay || !roster[currentDay]) {
+        btn.disabled = true;
+        btn.textContent = "💾 บันทึกข้อมูล";
+      } else if (!isProcessingImages) {
+        btn.disabled = false;
+        btn.textContent = isAdminMode ? "💾 บันทึกข้อมูลย้อนหลัง (ผู้ดูแลระบบ)" : "💾 บันทึกข้อมูล";
+      }
+      return false;
+    }
+  }
+
+  function updateSentPhotoCountsUI(counts) {
+    const c = counts || { duty: 0, board: 0, desk: 0, floor: 0 };
+    [
+      { id: "dutySentCountBadge", val: Number(c.duty) || 0 },
+      { id: "boardSentCountBadge", val: Number(c.board) || 0 },
+      { id: "deskSentCountBadge", val: Number(c.desk) || 0 },
+      { id: "floorSentCountBadge", val: Number(c.floor) || 0 }
+    ].forEach(item => {
+      const el = $(item.id);
+      if (!el) return;
+      el.textContent = `วันนี้ส่งแล้ว ${item.val} รูป`;
+      el.classList.toggle("has-photos", item.val > 0);
+    });
+  }
+
+  function loadDateView(dateStr) {
+    activeDateStr = dateStr;
+    $("dateText").textContent = "📅 " + formatThaiDateFull(dateStr);
+
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const dateObj = new Date(y, m - 1, d);
+    const dayName = DAYS[dateObj.getDay()];
+
+    document.querySelectorAll("#adminPills .pill").forEach(p => {
+      p.classList.remove("on"); p.style.background = ""; p.style.color = "";
+    });
+
+    if (roster[dayName]) {
+      currentDay = dayName;
+      const cfg = dayConfig[dayName];
+      const pill = $("admin_pill_" + dayName);
+      if (pill) { pill.classList.add("on"); pill.style.background = cfg.bg; pill.style.color = cfg.color; }
+
+      const dateTxt = dateObj.toLocaleDateString("th-TH", { day: "numeric", month: "long", year: "numeric" });
+      const banner = $("dayBanner");
+      banner.innerHTML = `วัน${dayName} / ${cfg.en} <small>${dateTxt}</small>`;
+      banner.style.backgroundColor = cfg.bg;
+      banner.style.color = cfg.color;
+
+      renderStudents(dayName);
+      fetchCheckedDutyData(dateStr, dayName);
+    } else {
+      currentDay = ""; studentStatus = {}; previousStatusMap = {}; touchedInSession = {};
+      const banner = $("dayBanner");
+      banner.innerHTML = `วัน${dayName} <small>ไม่มีเวรประจำวัน</small>`;
+      banner.style.backgroundColor = "#e3e8ec";
+      banner.style.color = "#5b6b78";
+      $("studentsContainer").innerHTML = `<div class="empty"><i>😴</i>วันนี้ไม่มีเวรประจำวัน</div>`;
+      $("doneCount").textContent = "0 คน";
+      $("doneListContainer").innerHTML = `<span class="done-empty">ไม่มีเวรประจำวันในวันหยุดสุดสัปดาห์</span>`;
+      $("undoneCount").textContent = "0 คน";
+      $("undoneListContainer").innerHTML = `<span class="done-empty">ไม่มีเวรประจำวันในวันหยุดสุดสัปดาห์</span>`;
+      updateSentPhotoCountsUI({ duty: 0, board: 0, desk: 0, floor: 0 });
+      updateStats();
+    }
+    checkCutoffState();
+  }
+
+  async function fetchCheckedDutyData(dateStr, dayName) {
+    $("doneListContainer").innerHTML = `<span class="done-empty">⏳ กำลังตรวจสอบรายชื่อผู้ทำเวร...</span>`;
+    try {
+      const res = await callGasApi("getExistingData", { dateStr, dayOfWeek: dayName });
+      const totalCount = roster[dayName] ? roster[dayName].length : 0;
+      touchedInSession = {};
+      updateSentPhotoCountsUI(res && res.photoCounts ? res.photoCounts : { duty: 0, board: 0, desk: 0, floor: 0 });
+
+      if (res && res.found) {
+        roster[dayName].forEach(name => {
+          let st = "น";
+          if (res.presentList.includes(name)) st = "ท";
+          else if (res.leaveList.includes(name)) st = "ล";
+          else if (res.absentList.includes(name)) st = "ข";
+          studentStatus[name] = st;
+          previousStatusMap[name] = st;
+        });
+
+        document.querySelectorAll("#studentsContainer .card").forEach(card => paint(card, card.dataset.name));
+        updateStats();
+
+        const doneNames = res.presentList || [];
+        $("doneCount").textContent = `${doneNames.length}/${totalCount} คน`;
+        $("doneListContainer").innerHTML = doneNames.length > 0
+          ? doneNames.map(n => `<span class="done-chip">✅ ${n}</span>`).join("")
+          : `<span class="done-empty">ยังไม่มีผู้บันทึกทำเวรในวันนี้</span>`;
+      } else {
+        if (roster[dayName]) roster[dayName].forEach(name => { previousStatusMap[name] = "น"; });
+        $("doneCount").textContent = `0/${totalCount} คน`;
+        $("doneListContainer").innerHTML = `<span class="done-empty">ยังไม่มีผู้บันทึกทำเวรในวันนี้</span>`;
+        updateStats();
+      }
+    } catch (e) {
+      $("doneListContainer").innerHTML = `<span class="done-empty">ไม่สามารถโหลดรายชื่อได้</span>`;
+    }
+  }
+
+  setInterval(() => { if (isLoggedIn) checkCutoffState(); }, 30000);
+
+  function onAdminDateChange() {
+    if (!isAdminMode && !isTeacherMode) return;
+    const v = $("adminDateInput").value;
+    if (v) { resetPhotos(); loadDateView(v); }
+  }
+
+  function selectAdminWeekday(targetDayName) {
+    if (!isAdminMode && !isTeacherMode) return;
+    const targetDayIdx = DAYS.indexOf(targetDayName);
+    if (targetDayIdx === -1) return;
+    const base = new Date();
+    const diff = (base.getDay() - targetDayIdx + 7) % 7;
+    base.setDate(base.getDate() - diff);
+    const p = n => String(n).padStart(2, "0");
+    const newDateStr = `${base.getFullYear()}-${p(base.getMonth() + 1)}-${p(base.getDate())}`;
+    $("adminDateInput").value = newDateStr;
+    resetPhotos();
+    loadDateView(newDateStr);
+  }
+
+  /* ---------- รายงานคนไม่เช็คเวร / โดนเช็คขาด ---------- */
+  async function openUncheckedAbsentModal() {
+    if (!isAdminMode && !isTeacherMode) return;
+    $("uncheckedAbsentModal").style.display = "block";
+    document.body.style.overflow = "hidden";
+    $("uaTabDaily").className = "ua-mode-tab active";
+    $("uaTabSummary").className = "ua-mode-tab";
+
+    if (uncheckedAbsentCache) {
+      renderUaDailyView(uncheckedAbsentCache.dailyReports);
+      return;
+    }
+
+    $("uaReportContent").innerHTML = `<div style="text-align:center; padding:30px; color:#64748b; font-weight:700;">⏳ กำลังดึงข้อมูลคนไม่เช็คเวรและโดนเช็คขาด...</div>`;
+
+    const authPayload = isAdminMode
+      ? { role: "admin", username: adminCredentials.username, password: adminCredentials.password }
+      : { role: "teacher", teacherCode: teacherCodeUsed };
+
+    try {
+      const res = await callGasApi("getUncheckedAndAbsentReport", { authObj: authPayload });
+      if (res && res.success) {
+        uncheckedAbsentCache = res;
+        renderUaDailyView(res.dailyReports);
+      } else {
+        $("uaReportContent").innerHTML = `<div style="text-align:center; padding:24px; color:#dc2626; font-weight:700;">❌ ${(res && res.message) || "ไม่สามารถโหลดข้อมูลได้"}</div>`;
+      }
+    } catch (e) {
+      $("uaReportContent").innerHTML = `<div style="text-align:center; padding:24px; color:#dc2626;">เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์</div>`;
+    }
+  }
+
+  function closeUncheckedAbsentModal() {
+    $("uncheckedAbsentModal").style.display = "none";
+    document.body.style.overflow = "";
+  }
+
+  function switchUaTab(tabName) {
+    if (!uncheckedAbsentCache) return;
+    if (tabName === "summary") {
+      $("uaTabDaily").className = "ua-mode-tab";
+      $("uaTabSummary").className = "ua-mode-tab active";
+      renderUaSummaryView(uncheckedAbsentCache.summaryList);
+    } else {
+      $("uaTabDaily").className = "ua-mode-tab active";
+      $("uaTabSummary").className = "ua-mode-tab";
+      renderUaDailyView(uncheckedAbsentCache.dailyReports);
+    }
+  }
+
+  function toggleUaOnlyMissed() {
+    uaOnlyMissedFilter = !uaOnlyMissedFilter;
+    if (uncheckedAbsentCache) renderUaSummaryView(uncheckedAbsentCache.summaryList);
+  }
+
+  function renderUaDailyView(dailyReports) {
+    if (!dailyReports || dailyReports.length === 0) {
+      $("uaReportContent").innerHTML = `<div style="text-align:center; padding:26px; color:#64748b;">ไม่พบข้อมูลย้อนหลัง</div>`;
+      return;
+    }
+
+    let html = `
+      <div style="background:#fff7ed; border-left:4px solid #f97316; padding:9px 12px; border-radius:10px; margin-bottom:12px; font-size:13px; color:#7c2d12; line-height:1.45;">
+        <b>คำอธิบาย:</b><br>
+        • <span style="color:#b91c1c; font-weight:700;">⚠️ โดนเช็คขาด</span> = ถูกติ๊กสถานะ "ขาด" ในระบบ<br>
+        • <span style="color:#c2410c; font-weight:700;">⏳ ไม่เช็คการทำเวร</span> = มีชื่อในตารางเวรวันนั้น แต่ไม่มีการบันทึกสถานะใดๆ เข้าระบบ
+      </div>
+    `;
+
+    dailyReports.forEach(day => {
+      const absentCount = day.absentNames.length;
+      const uncheckedCount = day.uncheckedNames.length;
+      const allClean = (absentCount === 0 && uncheckedCount === 0);
+
+      let statusBadge = allClean
+        ? `<span style="font-size:12px; padding:3px 9px; border-radius:999px; background:#dcfce7; color:#166534; font-weight:700;">✅ ครบทุกคน</span>`
+        : `<span style="font-size:12px; padding:3px 9px; border-radius:999px; background:#fee2e2; color:#991b1b; font-weight:700;">ขาด ${absentCount} | ไม่เช็ค ${uncheckedCount}</span>`;
+
+      html += `<div class="ua-day-card"><div class="ua-day-head"><div class="ua-day-title">📅 ${day.dateDisplay} ${day.isToday ? '<span style="font-size:11.5px; color:#0284c7;">(วันนี้)</span>' : ''}</div>${statusBadge}</div>`;
+
+      if (allClean) {
+        html += `<div style="font-size:13.5px; color:#15803d;">ทุกคนทำเวรหรือแจ้งลาเรียบร้อยแล้ว (${day.presentNames.join(", ") || "-"})</div>`;
+      } else {
+        if (absentCount > 0) {
+          html += `<div class="ua-group-label" style="color:#b91c1c;">⚠️ โดนเช็คขาด (${absentCount} คน):</div><div class="ua-chip-wrap">${day.absentNames.map(n => `<span class="ua-chip-absent">⚠️ ${n}</span>`).join("")}</div>`;
+        }
+        if (uncheckedCount > 0) {
+          const noteNoRecord = !day.hasAnyRecord ? `<span style="font-size:12px; font-weight:500; color:#9a3412;"> (ยังไม่มีการส่งข้อมูลเวรทั้งกลุ่ม)</span>` : "";
+          html += `<div class="ua-group-label" style="color:#c2410c;">⏳ ไม่เช็คการทำเวร (${uncheckedCount} คน)${noteNoRecord}:</div><div class="ua-chip-wrap">${day.uncheckedNames.map(n => `<span class="ua-chip-unchecked">⏳ ${n}</span>`).join("")}</div>`;
+        }
+        if (day.presentNames.length > 0) {
+          html += `<div style="margin-top:8px; font-size:12.5px; color:#475569;"><b>✅ เช็คทำเวรแล้ว:</b> ${day.presentNames.join(", ")}</div>`;
+        }
+      }
+      html += `</div>`;
+    });
+
+    $("uaReportContent").innerHTML = html;
+  }
+
+  function renderUaSummaryView(summaryList) {
+    if (!summaryList || summaryList.length === 0) {
+      $("uaReportContent").innerHTML = `<div style="text-align:center; padding:26px; color:#64748b;">ไม่พบข้อมูลสถิติสะสม</div>`;
+      return;
+    }
+
+    const filtered = uaOnlyMissedFilter ? summaryList.filter(s => s.totalMissed > 0) : summaryList;
+    let html = `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+        <span style="font-size:13px; color:#475569;">คำนวณจากวันที่บันทึกใน Google Sheet ทั้งหมด</span>
+        <button type="button" onclick="toggleUaOnlyMissed()" style="padding:5px 11px; border-radius:999px; border:1.5px solid #006199; background:${uaOnlyMissedFilter ? '#006199' : '#fff'}; color:${uaOnlyMissedFilter ? '#fff' : '#006199'}; font-family:'Prompt',sans-serif; font-size:12px; font-weight:600; cursor:pointer;">
+          ${uaOnlyMissedFilter ? '🔍 แสดงเฉพาะคนขาด/ไม่เช็ค' : '👥 แสดงทั้งหมด 25 คน'}
+        </button>
+      </div>
+    `;
+
+    if (filtered.length === 0) {
+      html += `<div style="text-align:center; padding:28px 12px; background:#f0fdf4; border-radius:14px; color:#166534; font-weight:700;">🎉 ยอดเยี่ยม! ยังไม่มีนักเรียนคนใดขาดเวรหรือลืมเช็คเวร</div>`;
+      $("uaReportContent").innerHTML = html;
+      return;
+    }
+
+    filtered.forEach(st => {
+      html += `
+        <div class="ua-summary-card">
+          <div class="ua-summary-top">
+            <div><span style="font-family:'Prompt',sans-serif; font-weight:700; font-size:15.5px; color:#0f172a;">${st.name}</span> <span style="font-size:12.5px; color:#64748b;">(เวรวัน${st.dayOfWeek})</span></div>
+            <div class="ua-badges-row">
+              <span style="padding:2px 8px; border-radius:999px; background:#fee2e2; color:#991b1b;">ขาด ${st.absentCount}</span>
+              <span style="padding:2px 8px; border-radius:999px; background:#ffedd5; color:#9a3412;">ไม่เช็ค ${st.uncheckedCount}</span>
+              <span style="padding:2px 8px; border-radius:999px; background:#dcfce7; color:#166534;">ทำเวร ${st.presentCount}</span>
+            </div>
+          </div>
+          ${st.absentDates.length > 0 ? `<div style="font-size:12.5px; color:#b91c1c;"><b>⚠️ วันที่โดนเช็คขาด:</b> ${st.absentDates.join(", ")}</div>` : ""}
+          ${st.uncheckedDates.length > 0 ? `<div style="font-size:12.5px; color:#c2410c;"><b>⏳ วันที่ไม่เช็คเวร:</b> ${st.uncheckedDates.join(", ")}</div>` : ""}
+        </div>
+      `;
+    });
+
+    $("uaReportContent").innerHTML = html;
+  }
+
+  /* ---------- ดูภาพทำเวรย้อนหลัง 1 สัปดาห์ (พร้อมตัวเลือกประเภทภาพ) ---------- */
+  let activeWeekDayIdx = 0;
+  let activeWeekCategory = "all";
+
+  async function openPastWeekPhotosModal() {
+    $("weekPhotoModal").style.display = "block";
+    document.body.style.overflow = "hidden";
+    activeWeekDayIdx = 0;
+    activeWeekCategory = "all";
+
+    if (pastWeekCache) {
+      renderPastWeekModal(pastWeekCache, activeWeekDayIdx, activeWeekCategory);
+      return;
+    }
+
+    $("weekTabsContainer").innerHTML = "";
+    $("weekCategoryBar").innerHTML = "";
+    $("weekDayContent").innerHTML = `<div style="text-align:center; padding:30px; color:#64748b; font-weight:700;">⏳ กำลังโหลดข้อมูลรูปภาพย้อนหลัง (จันทร์–ศุกร์)...</div>`;
+
+    try {
+      const res = await callGasApi("getPastWeekDutyPhotos");
+      if (res && res.success && res.days) {
+        pastWeekCache = res.days;
+        renderPastWeekModal(res.days, activeWeekDayIdx, activeWeekCategory);
+      } else {
+        $("weekDayContent").innerHTML = `<div style="text-align:center; padding:24px; color:#dc2626;">ไม่สามารถโหลดข้อมูลรูปภาพได้: ${(res && res.message) || ""}</div>`;
+      }
+    } catch (e) {
+      $("weekDayContent").innerHTML = `<div style="text-align:center; padding:24px; color:#dc2626;">เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์</div>`;
+    }
+  }
+
+  function closePastWeekPhotosModal() {
+    $("weekPhotoModal").style.display = "none";
+    document.body.style.overflow = "";
+  }
+
+  function selectWeekPhotoCategory(catKey) {
+    activeWeekCategory = catKey;
+    if (pastWeekCache) renderPastWeekModal(pastWeekCache, activeWeekDayIdx, activeWeekCategory);
+  }
+
+  function renderPhotoGalleryBlock(title, photoArr, altLabel) {
+    if (!photoArr || photoArr.length === 0) return "";
+    let out = `<h4 style="margin:16px 0 6px; color:#0f172a; font-family:'Prompt',sans-serif;">${title} (${photoArr.length} รูป)</h4><div class="week-photo-grid">`;
+    photoArr.forEach(p => {
+      out += `
+        <div class="week-photo-card">
+          <img src="${p.thumbUrl}" onerror="this.onerror=null;this.src='${p.fallbackUrl}';" onclick="previewDrivePhoto('${p.thumbUrl}', '${p.fallbackUrl}', '${p.fullUrl}')" alt="${altLabel}">
+          <div class="week-photo-meta">
+            <div><b>ผู้ทำเวร:</b> ${p.presentNames}</div>
+            <div><b>บันทึกเมื่อ:</b> ${p.timestamp}</div>
+            <a href="${p.fullUrl}" target="_blank" rel="noopener" class="week-photo-link">เปิดรูปต้นฉบับใน Google Drive ↗</a>
+          </div>
+        </div>
+      `;
+    });
+    out += `</div>`;
+    return out;
+  }
+
+  function renderPastWeekModal(daysList, activeIdx, selectedCat) {
+    activeWeekDayIdx = (typeof activeIdx === "number") ? activeIdx : activeWeekDayIdx;
+    activeWeekCategory = selectedCat || activeWeekCategory || "all";
+
+    const tabsEl = $("weekTabsContainer");
+    tabsEl.innerHTML = "";
+
+    daysList.forEach((d, idx) => {
+      const totalPics = d.dutyPhotos.length + (d.boardPhotos || []).length + (d.deskPhotos || []).length + (d.floorPhotos || []).length + d.trashPhotos.length;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "week-tab" + (idx === activeWeekDayIdx ? " active" : "");
+      btn.textContent = `${d.shortLabel} (${totalPics})`;
+      btn.onclick = () => renderPastWeekModal(daysList, idx, activeWeekCategory);
+      tabsEl.appendChild(btn);
+    });
+
+    const dayData = daysList[activeWeekDayIdx];
+    const dutyList = dayData.dutyPhotos || [];
+    const boardList = dayData.boardPhotos || [];
+    const deskList = dayData.deskPhotos || [];
+    const floorList = dayData.floorPhotos || [];
+    const trashList = dayData.trashPhotos || [];
+    const totalAll = dutyList.length + boardList.length + deskList.length + floorList.length + trashList.length;
+
+    const catBarEl = $("weekCategoryBar");
+    if (catBarEl) {
+      const categories = [
+        { key: "all", label: `🖼️ ดูทั้งหมด (${totalAll})` },
+        { key: "board", label: `🏫 ภาพถ่ายหน้าห้อง หันเข้ากระดาน (${boardList.length})` },
+        { key: "desk", label: `🪑 ภาพถ่ายหน้าห้อง ที่หันเข้าไปทางโต๊ะนักเรียน (${deskList.length})` },
+        { key: "floor", label: `🧹 ภาพถ่ายพื้นห้อง (${floorList.length})` },
+        { key: "duty", label: `📸 รูปถ่ายทำเวร (${dutyList.length})` }
+      ];
+      catBarEl.innerHTML = "";
+      categories.forEach(cat => {
+        const cBtn = document.createElement("button");
+        cBtn.type = "button";
+        cBtn.className = "week-cat-btn" + (activeWeekCategory === cat.key ? " active" : "");
+        cBtn.textContent = cat.label;
+        cBtn.onclick = () => selectWeekPhotoCategory(cat.key);
+        catBarEl.appendChild(cBtn);
+      });
+    }
+
+    const presentText = dayData.presentNames.length > 0 ? dayData.presentNames.join(", ") : "ยังไม่มีรายชื่อผู้บันทึกทำเวร";
+
+    let html = `
+      <div class="week-day-summary">
+        <div style="font-weight:700; font-size:16.5px; color:#004a75; margin-bottom:4px;">📅 ${dayData.dateDisplay}</div>
+        <div><b>รายชื่อผู้ทำเวร:</b> ${presentText}</div>
+        <div style="margin-top:6px; font-size:13px; color:#334155; line-height:1.5;">
+          • รูปทำเวร: <b>${dutyList.length}</b> รูป |
+          • หน้าห้อง (กระดาน): <b>${boardList.length}</b> รูป |
+          • หน้าห้อง (โต๊ะนักเรียน): <b>${deskList.length}</b> รูป |
+          • พื้นห้อง: <b>${floorList.length}</b> รูป
+        </div>
+      </div>
+    `;
+
+    if (totalAll === 0) {
+      html += `<div style="text-align:center; padding:32px 12px; background:#f8fafc; border-radius:14px; color:#64748b; font-size:15.5px;">📭 ไม่พบรูปภาพการทำเวรในวันนี้</div>`;
+    } else if (activeWeekCategory === "all") {
+      html += renderPhotoGalleryBlock("📸 รูปถ่ายทำเวร", dutyList, "รูปทำเวร");
+      html += renderPhotoGalleryBlock("📸 ภาพถ่ายหน้าห้อง หันเข้ากระดาน", boardList, "ภาพถ่ายหน้าห้อง หันเข้ากระดาน");
+      html += renderPhotoGalleryBlock("📸 ภาพถ่ายหน้าห้อง ที่หันเข้าไปทางโต๊ะนักเรียน", deskList, "ภาพถ่ายหน้าห้อง ที่หันเข้าไปทางโต๊ะนักเรียน");
+      html += renderPhotoGalleryBlock("📸 ภาพถ่ายพื้นห้อง", floorList, "ภาพถ่ายพื้นห้อง");
+      html += renderPhotoGalleryBlock("🖼️ รูปถ่ายเพิ่มเติม (เดิม)", trashList, "รูปหลักฐาน");
+    } else if (activeWeekCategory === "board") {
+      html += boardList.length > 0
+        ? renderPhotoGalleryBlock("📸 ภาพถ่ายหน้าห้อง หันเข้ากระดาน", boardList, "ภาพถ่ายหน้าห้อง หันเข้ากระดาน")
+        : `<div style="text-align:center; padding:28px 12px; background:#f8fafc; border-radius:14px; color:#64748b; font-size:15px;">📭 ไม่มีภาพถ่ายหน้าห้อง หันเข้ากระดาน ในวันนี้</div>`;
+    } else if (activeWeekCategory === "desk") {
+      html += deskList.length > 0
+        ? renderPhotoGalleryBlock("📸 ภาพถ่ายหน้าห้อง ที่หันเข้าไปทางโต๊ะนักเรียน", deskList, "ภาพถ่ายหน้าห้อง ที่หันเข้าไปทางโต๊ะนักเรียน")
+        : `<div style="text-align:center; padding:28px 12px; background:#f8fafc; border-radius:14px; color:#64748b; font-size:15px;">📭 ไม่มีภาพถ่ายหน้าห้อง ที่หันเข้าไปทางโต๊ะนักเรียน ในวันนี้</div>`;
+    } else if (activeWeekCategory === "floor") {
+      html += floorList.length > 0
+        ? renderPhotoGalleryBlock("📸 ภาพถ่ายพื้นห้อง", floorList, "ภาพถ่ายพื้นห้อง")
+        : `<div style="text-align:center; padding:28px 12px; background:#f8fafc; border-radius:14px; color:#64748b; font-size:15px;">📭 ไม่มีภาพถ่ายพื้นห้อง ในวันนี้</div>`;
+    } else if (activeWeekCategory === "duty") {
+      html += dutyList.length > 0
+        ? renderPhotoGalleryBlock("📸 รูปถ่ายทำเวร", dutyList, "รูปทำเวร")
+        : `<div style="text-align:center; padding:28px 12px; background:#f8fafc; border-radius:14px; color:#64748b; font-size:15px;">📭 ไม่มีรูปถ่ายทำเวร ในวันนี้</div>`;
+    }
+
+    $("weekDayContent").innerHTML = html;
+  }
+
+  function previewDrivePhoto(thumbUrl, fallbackUrl, fullUrl) {
+    Swal.fire({
+      imageUrl: thumbUrl,
+      imageAlt: "ภาพหลักฐานการทำเวร",
+      html: `<a href="${fullUrl}" target="_blank" rel="noopener" style="color:#006199; font-weight:700;">เปิดไฟล์เต็มใน Google Drive ↗</a>`,
+      confirmButtonText: "ปิด",
+      confirmButtonColor: "#006199",
+      padding: "12px",
+      didOpen: () => { const img = Swal.getImage(); if (img) img.onerror = () => { img.src = fallbackUrl; }; }
+    });
+  }
+
+  /* ---------- รายชื่อนักเรียนและการเช็กสถานะ ---------- */
+  function petFor(name) {
+    let h = 0;
+    for (const c of name) h += c.charCodeAt(0);
+    return PETS[h % PETS.length];
+  }
+
+  function paint(card, name) {
+    const s = ST[studentStatus[name]];
+    card.className = "card " + s.cls;
+    card.querySelector(".bd").innerHTML = `<em>${s.icon}</em>${s.label}`;
+    card.setAttribute("aria-label", `${name} สถานะ ${s.label}`);
+  }
+
+  function renderStudents(day) {
+    const box = $("studentsContainer");
+    box.innerHTML = "";
+    studentStatus = {}; previousStatusMap = {}; touchedInSession = {};
+    if (!day || !roster[day]) { updateStats(); return; }
+
+    roster[day].forEach(name => {
+      studentStatus[name] = "น";
+      previousStatusMap[name] = "น";
+      const card = document.createElement("div");
+      card.tabIndex = 0;
+      card.setAttribute("role", "button");
+      card.innerHTML = `<span class="av">${petFor(name)}</span><span class="nm">${name}</span><span class="bd"></span>`;
+      card.dataset.name = name;
+      paint(card, name);
+      const go = () => toggleStatus(name, card);
+      card.onclick = go;
+      card.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };
+      box.appendChild(card);
+    });
+    updateStats();
+  }
+
+  function toggleStatus(name, card) {
+    if (isTeacherMode) return;
+    touchedInSession[name] = true;
+    studentStatus[name] = ST[studentStatus[name]].next;
+    paint(card, name);
+    card.classList.remove("pop"); void card.offsetWidth; card.classList.add("pop");
+    if (navigator.vibrate) navigator.vibrate(15);
+    updateStats();
+  }
+
+  function markAll() {
+    if (isTeacherMode || !currentDay) return;
+    document.querySelectorAll("#studentsContainer .card").forEach(card => {
+      const name = card.dataset.name;
+      if (previousStatusMap[name] !== "ท") touchedInSession[name] = true;
+      studentStatus[name] = "ท";
+      paint(card, name);
+    });
+    updateStats();
+  }
+
+  function updateStats() {
+    const c = { "น": 0, "ท": 0, "ล": 0, "ข": 0 };
+    Object.values(studentStatus).forEach(s => c[s]++);
+    [["stN", "น"], ["stP", "ท"], ["stL", "ล"], ["stA", "ข"]].forEach(([id, k]) => {
+      const el = $(id), b = el ? el.querySelector("b") : null;
+      if (b && b.textContent !== String(c[k])) {
+        b.textContent = c[k];
+        el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
+      }
+    });
+    const total = Object.keys(studentStatus).length;
+    const pf = $("progFill");
+    if (pf) pf.style.width = (total ? ((total - c["น"]) / total) * 100 : 0) + "%";
+
+    const undoneEl = $("undoneListContainer"), undoneCountEl = $("undoneCount");
+    if (undoneEl && undoneCountEl && currentDay && roster[currentDay]) {
+      const uncheckedNames = roster[currentDay].filter(name => studentStatus[name] === "น");
+      undoneCountEl.textContent = `${uncheckedNames.length}/${total} คน`;
+      undoneEl.innerHTML = uncheckedNames.length > 0
+        ? uncheckedNames.map(n => `<span class="undone-chip">⏳ ${n}</span>`).join("")
+        : `<span class="done-empty">🎉 เช็คครบทุกคนแล้ว</span>`;
+    }
+    refreshAiComparisonUI();
+  }
+
+  function getPreviouslyCheckedPresentNames() {
+    if (!currentDay || !roster[currentDay]) return [];
+    return roster[currentDay].filter(name => previousStatusMap[name] === "ท" && !touchedInSession[name]);
+  }
+
+  function getRoundPresentNames() {
+    if (!currentDay || !roster[currentDay]) return [];
+    return roster[currentDay].filter(name => studentStatus[name] === "ท" && (previousStatusMap[name] !== "ท" || touchedInSession[name] === true));
+  }
+
+  /* ---------- ดึง EXIF และสร้างลายน้ำ ---------- */
+  async function extractPhotoMetadata(file) {
+    let extractedDate = null, extractedGps = null;
+    if (window.exifr) {
+      try {
+        const meta = await exifr.parse(file, { pick: ["DateTimeOriginal", "CreateDate", "ModifyDate"], gps: true });
+        if (meta) {
+          const rawDt = meta.DateTimeOriginal || meta.CreateDate || meta.ModifyDate;
+          if (rawDt instanceof Date && !isNaN(rawDt.getTime())) extractedDate = rawDt;
+          if (typeof meta.latitude === "number" && typeof meta.longitude === "number" && (meta.latitude !== 0 || meta.longitude !== 0)) {
+            extractedGps = { lat: meta.latitude.toFixed(6), lon: meta.longitude.toFixed(6) };
+          }
+        }
+      } catch (e) {}
+    }
+    if (!extractedDate || isNaN(extractedDate.getTime())) {
+      extractedDate = file.lastModified ? new Date(file.lastModified) : new Date();
+    }
+    return { photoDate: extractedDate, exifGps: extractedGps };
+  }
+
+  function wrapCanvasText(ctx, text, maxWidth) {
+    if (ctx.measureText(text).width <= maxWidth) return [text];
+    const lines = [];
+    let current = "";
+    for (const ch of Array.from(text)) {
+      const test = current + ch;
+      if (ctx.measureText(test).width > maxWidth && current.length > 0) {
+        lines.push(current.trimEnd());
+        current = ch === " " ? "" : ch;
+      } else {
+        current = test;
+      }
+    }
+    if (current.trim().length > 0) lines.push(current.trim());
+    return lines;
+  }
+
+  async function applyWatermark(photoItem, imageType, tickedNames, retroInfo, uploaderId, aiWatermarkLine) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          try {
+            const MAX_SIZE = 1280;
+            let width = img.naturalWidth || img.width || 800;
+            let height = img.naturalHeight || img.height || 600;
+            if (width > MAX_SIZE || height > MAX_SIZE) {
+              if (width > height) { height = Math.round((height * MAX_SIZE) / width); width = MAX_SIZE; }
+              else { width = Math.round((width * MAX_SIZE) / height); height = MAX_SIZE; }
+            }
+
+            const canvas = document.createElement("canvas");
+            canvas.width = width; canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+
+            const dt = (photoItem && photoItem.photoDate instanceof Date) ? photoItem.photoDate : new Date();
+            const day = String(dt.getDate()).padStart(2, "0");
+            const month = String(dt.getMonth() + 1).padStart(2, "0");
+            const yearBE = dt.getFullYear() + 543;
+            const hours = String(dt.getHours()).padStart(2, "0");
+            const minutes = String(dt.getMinutes()).padStart(2, "0");
+            const seconds = String(dt.getSeconds()).padStart(2, "0");
+            const photoDayName = DAYS[dt.getDay()] || "";
+            const namesText = (tickedNames && tickedNames.length > 0) ? tickedNames.join(", ") : "ยังไม่ได้ติ๊กชื่อ";
+
+            const rawLines = [
+              `SMTE 5/9 | ${imageType}`,
+              `ผู้ทำเวร: ${namesText}`,
+              `ถ่ายเมื่อ: วัน${photoDayName} ${day}/${month}/${yearBE} เวลา ${hours}:${minutes}:${seconds} น.`,
+              `พิกัด: ${(photoItem && photoItem.gpsText) ? photoItem.gpsText : "-"}`
+            ];
+            if (aiWatermarkLine) rawLines.push(aiWatermarkLine);
+            if (retroInfo && retroInfo.nickname && retroInfo.studentId) {
+              rawLines.push(`บันทึกย้อนหลังโดย: ${retroInfo.nickname} | รหัส: ${retroInfo.studentId}`);
+            } else if (uploaderId) {
+              const uploaderText = verifiedStudentName ? `${verifiedStudentName} (${uploaderId})` : uploaderId;
+              rawLines.push(`ผู้อัปโหลด: ${uploaderText}`);
+            }
+
+            const isPortrait = height > width;
+            const fontSize = Math.max(10, Math.min(24, Math.round(width * (isPortrait ? 0.020 : 0.015))));
+            const lineHeight = Math.round(fontSize * 1.32);
+            const paddingX = Math.round(fontSize * 0.65);
+            const paddingY = Math.round(fontSize * 0.50);
+            const margin = Math.max(8, Math.round(width * 0.018));
+            const maxAllowedBoxWidth = Math.min(width - (margin * 2), Math.round(width * (isPortrait ? 0.90 : 0.72)));
+            const maxTextInnerWidth = Math.max(100, maxAllowedBoxWidth - (paddingX * 2));
+            const fontFamilyStack = "'Sarabun', 'Prompt', 'Tahoma', sans-serif";
+            const finalLines = [];
+
+            rawLines.forEach((line, idx) => {
+              const isBold = (idx === 0);
+              ctx.font = (isBold ? "bold " : "normal ") + fontSize + "px " + fontFamilyStack;
+              wrapCanvasText(ctx, line, maxTextInnerWidth).forEach((wLine, wIdx) => {
+                finalLines.push({ text: wLine, bold: isBold && wIdx === 0 });
+              });
+            });
+
+            let maxMeasuredWidth = 0;
+            finalLines.forEach(item => {
+              ctx.font = (item.bold ? "bold " : "normal ") + fontSize + "px " + fontFamilyStack;
+              const w = ctx.measureText(item.text).width;
+              if (w > maxMeasuredWidth) maxMeasuredWidth = w;
+            });
+
+            const boxWidth = Math.min(width - (margin * 2), Math.ceil(maxMeasuredWidth) + (paddingX * 2));
+            const boxHeight = (finalLines.length * lineHeight) + (paddingY * 2) - Math.round(fontSize * 0.25);
+            const boxX = Math.max(margin, width - boxWidth - margin);
+            const boxY = Math.max(margin, height - boxHeight - margin);
+
+            ctx.save();
+            ctx.fillStyle = "rgba(6, 18, 34, 0.42)";
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+            ctx.lineWidth = Math.max(1, Math.round(fontSize * 0.07));
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(boxX, boxY, boxWidth, boxHeight, Math.round(fontSize * 0.45));
+            else ctx.rect(boxX, boxY, boxWidth, boxHeight);
+            ctx.fill(); ctx.stroke();
+
+            ctx.textAlign = "left"; ctx.textBaseline = "top";
+            ctx.shadowColor = "rgba(0, 0, 0, 0.95)"; ctx.shadowBlur = 3; ctx.shadowOffsetX = 1; ctx.shadowOffsetY = 1;
+
+            let currentY = boxY + paddingY;
+            finalLines.forEach((item, idx) => {
+              ctx.fillStyle = (idx === 0) ? "#FFD444" : "#FFFFFF";
+              ctx.font = (item.bold ? "bold " : "normal ") + fontSize + "px " + fontFamilyStack;
+              ctx.fillText(item.text, boxX + paddingX, currentY, boxWidth - (paddingX * 2));
+              currentY += lineHeight;
+            });
+            ctx.restore();
+
+            resolve(canvas.toDataURL("image/jpeg", 0.85));
+          } catch (err) {
+            resolve(e.target.result);
+          }
+        };
+        img.onerror = () => resolve(e.target.result);
+        img.src = e.target.result;
+      };
+      reader.onerror = () => resolve("");
+      reader.readAsDataURL(photoItem.file);
+    });
+  }
+
+  /* ---------- อัปโหลดรูปภาพ ---------- */
+  function setupFileUploader(inputId, thumbsId, txtId, photosListRef, imageTypeLabel, enableAi) {
+    const input = $(inputId), thumbs = $(thumbsId), txt = $(txtId);
+
+    input.addEventListener("change", async (e) => {
+      const newFiles = Array.from(e.target.files);
+      if (newFiles.length === 0) return;
+
+      isProcessingImages = true;
+      $("btnSubmit").disabled = true;
+      txt.textContent = enableAi ? "⏳ กำลังเตรียมรูปภาพและนับจำนวนคน..." : "⏳ กำลังเตรียมรูปภาพ...";
+
+      const addedItems = [];
+      try {
+        if (!cachedGps) await requestGpsPositionSync(false, 6000);
+        for (let i = 0; i < newFiles.length; i++) {
+          const file = newFiles[i];
+          const meta = await extractPhotoMetadata(file);
+          const item = {
+            file, photoDate: meta.photoDate, exifGps: meta.exifGps,
+            gpsSource: meta.exifGps ? "photo" : (cachedGps ? "device" : "none"),
+            gpsText: "", aiStatus: enableAi ? "pending" : "none",
+            aiPersonCount: 0, aiDetections: [],
+            aiAnnotatedUrl: enableAi ? URL.createObjectURL(file) : ""
+          };
+          item.gpsText = formatPhotoGpsText(item);
+          photosListRef.push(item);
+          addedItems.push(item);
+        }
+      } catch (err) {
+        Swal.fire({ icon: "error", title: "อ่านข้อมูลรูปไม่สำเร็จ", text: "กรุณาลองเลือกรูปใหม่อีกครั้ง", confirmButtonColor: "#006199" });
+      } finally {
+        input.value = "";
+        isProcessingImages = false;
+        checkCutoffState();
+        renderThumbs();
+        if (enableAi) refreshAiComparisonUI();
+      }
+
+      if (enableAi) {
+        for (let i = 0; i < addedItems.length; i++) {
+          const targetItem = addedItems[i];
+          const aiRes = await detectPeopleInFile(targetItem.file);
+          targetItem.aiStatus = aiRes.status;
+          targetItem.aiPersonCount = aiRes.count;
+          targetItem.aiDetections = aiRes.detections;
+          targetItem.aiAnnotatedUrl = aiRes.annotatedUrl;
+          refreshAiComparisonUI();
+        }
+      }
+    });
+
+    function renderThumbs() {
+      thumbs.innerHTML = "";
+      photosListRef.forEach((photoItem, index) => {
+        const wrapper = document.createElement("div");
+        wrapper.className = "thumb-item";
+
+        const img = document.createElement("img");
+        const objUrl = URL.createObjectURL(photoItem.file);
+        img.src = objUrl;
+        img.onload = () => URL.revokeObjectURL(objUrl);
+
+        img.onclick = async () => {
+          Swal.fire({ title: "กำลังสร้างตัวอย่างลายน้ำ...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+          try {
+            syncGpsToExistingPhotos();
+            const tickedNames = getRoundPresentNames();
+            const aiLine = enableAi ? evaluateAiCountState().watermarkLine : "";
+            const retroInfo = isAdminMode ? { nickname: $("adminNicknameInput").value.trim(), studentId: $("adminStudentIdInput").value.trim() } : null;
+            const watermarkedPreview = await applyWatermark(photoItem, imageTypeLabel, tickedNames, retroInfo, verifiedStudentId, aiLine);
+            Swal.fire({
+              title: `ตัวอย่าง${imageTypeLabel}`,
+              html: `<img src="${watermarkedPreview}" style="width:100%; max-height:70vh; object-fit:contain; border-radius:12px; display:block; margin:0 auto;">`,
+              confirmButtonText: "ปิด", confirmButtonColor: "#006199", padding: "12px"
+            });
+          } catch (err) {
+            Swal.fire({ icon: "error", title: "ไม่สามารถแสดงตัวอย่างได้", text: err.message, confirmButtonColor: "#006199" });
+          }
+        };
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "thumb-del";
+        delBtn.textContent = "✕";
+        delBtn.onclick = (ev) => {
+          ev.stopPropagation();
+          photosListRef.splice(index, 1);
+          renderThumbs();
+          if (enableAi) refreshAiComparisonUI();
+        };
+
+        wrapper.appendChild(img);
+        wrapper.appendChild(delBtn);
+        thumbs.appendChild(wrapper);
+      });
+
+      if (photosListRef.length > 0) {
+        const photoGpsCount = photosListRef.filter(p => p.exifGps).length;
+        let gpsBadgeMsg = photoGpsCount === photosListRef.length
+          ? ` • 📍(${photosListRef[0].exifGps.lat}, ${photosListRef[0].exifGps.lon})`
+          : (cachedGps ? ` • 📍 ใช้พิกัดอุปกรณ์ (${cachedGps.lat}, ${cachedGps.lon})` : "");
+        txt.textContent = `เลือกแล้ว ${photosListRef.length} รูป (แตะรูปย่อเพื่อตรวจลายน้ำ)${gpsBadgeMsg}`;
+      } else {
+        txt.textContent = "แตะเพื่อถ่ายรูปหรือเลือกจากอัลบั้ม";
+      }
+    }
+
+    return renderThumbs;
+  }
+
+  const renderDutyThumbs = setupFileUploader("imageInput", "dutyThumbs", "dutyTxt", dutyPhotosList, "รูปทำเวร", true);
+  const renderBoardThumbs = setupFileUploader("boardImageInput", "boardThumbs", "boardTxt", boardPhotosList, "ภาพถ่ายหน้าห้อง หันเข้ากระดาน", false);
+  const renderDeskThumbs = setupFileUploader("deskImageInput", "deskThumbs", "deskTxt", deskPhotosList, "ภาพถ่ายหน้าห้อง ที่หันเข้าไปทางโต๊ะนักเรียน", false);
+  const renderFloorThumbs = setupFileUploader("floorImageInput", "floorThumbs", "floorTxt", floorPhotosList, "ภาพถ่ายพื้นห้อง", false);
+
+  function resetPhotos() {
+    dutyPhotosList.length = 0; boardPhotosList.length = 0; deskPhotosList.length = 0; floorPhotosList.length = 0;
+    renderDutyThumbs(); renderBoardThumbs(); renderDeskThumbs(); renderFloorThumbs();
+    if ($("aiMismatchReason")) $("aiMismatchReason").value = "";
+    refreshAiComparisonUI();
+    $("imageInput").value = ""; $("boardImageInput").value = ""; $("deskImageInput").value = ""; $("floorImageInput").value = "";
+  }
+
+  function confetti() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const c = $("fx"), x = c.getContext("2d");
+    c.width = innerWidth; c.height = innerHeight;
+    const cols = ["#FFD444", "#FF85A1", "#2EC4B6", "#8ACFF8", "#FF9F1C", "#ffffff"];
+    const ps = Array.from({ length: 150 }, () => ({
+      x: innerWidth / 2, y: innerHeight * 0.6,
+      vx: (Math.random() - 0.5) * 18, vy: -Math.random() * 17 - 4,
+      s: Math.random() * 8 + 5, c: cols[Math.random() * cols.length | 0],
+      r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4
+    }));
+    let f = 0;
+    (function tick() {
+      x.clearRect(0, 0, c.width, c.height);
+      ps.forEach(p => {
+        p.vy += 0.36; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        x.save(); x.translate(p.x, p.y); x.rotate(p.r);
+        x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * 0.6);
+        x.restore();
+      });
+      if (++f < 160) requestAnimationFrame(tick); else x.clearRect(0, 0, c.width, c.height);
+    })();
+  }
+
+  function setBusy(b) {
+    $("loading").style.display = b ? "flex" : "none";
+    $("btnSubmit").disabled = b;
+  }
+
+  /* ---------- บันทึกข้อมูลส่งไปยัง API ---------- */
+  async function submitData() {
+    if (!isLoggedIn || isTeacherMode) return;
+    if (checkCutoffState()) return;
+
+    if (!isAdminMode && !verifiedStudentId) {
+      Swal.fire({ icon: "error", title: "กรุณายืนยันตัวตน", text: "ไม่พบเลขประจำตัวนักเรียน กรุณาเข้าสู่ระบบใหม่", confirmButtonColor: "#006199" });
+      return;
+    }
+
+    const dateStr = activeDateStr;
+    const dayOfWeek = currentDay;
+    if (!dateStr || !dayOfWeek || !roster[dayOfWeek]) {
+      Swal.fire({ icon: "warning", title: "ไม่มีเวรประจำวัน", text: "ไม่สามารถบันทึกข้อมูลในวันที่ไม่มีตารางเวรได้", confirmButtonColor: "#006199" });
+      return;
+    }
+
+    if (dutyPhotosList.length === 0) {
+      Swal.fire({ icon: "warning", title: "กรุณาแนบรูปภาพ", text: "จำเป็นต้องแนบรูปถ่ายทำเวรอย่างน้อย 1 รูปก่อนบันทึกข้อมูล", confirmButtonColor: "#006199" });
+      return;
+    }
+
+    const aiCheck = evaluateAiCountState();
+    if (aiCheck.isPending) {
+      Swal.fire({ icon: "info", title: "AI กำลังตรวจนับคนในภาพ", text: "กรุณารอสักครู่ให้ระบบนับจำนวนคนในภาพเสร็จก่อนกดบันทึก", confirmButtonColor: "#006199" });
+      return;
+    }
+
+    if (aiCheck.needsReason) {
+      const reasonInput = $("aiMismatchReason");
+      const reasonText = reasonInput ? reasonInput.value.trim() : "";
+      if (!reasonText) {
+        Swal.fire({
+          icon: "warning",
+          title: "กรุณาระบุสาเหตุ",
+          text: `จำนวนคนในภาพ (${aiCheck.effectiveCount} คน) ไม่ตรงกับที่เช็คทำเวรรอบนี้ (${aiCheck.checkedCount} คน) กรุณาพิมพ์ระบุสาเหตุก่อนบันทึก`,
+          confirmButtonColor: "#006199"
+        }).then(() => { if (reasonInput) reasonInput.focus(); });
+        return;
+      }
+    }
+
+    const presentList = [], leaveList = [], absentList = [];
+    roster[dayOfWeek].forEach(name => {
+      const st = studentStatus[name];
+      if (st === "ท") presentList.push(name);
+      else if (st === "ล") leaveList.push(name);
+      else if (st === "ข") absentList.push(name);
+    });
+
+    if (presentList.length === 0 && leaveList.length === 0 && absentList.length === 0) {
+      Swal.fire({ icon: "warning", title: "ยังไม่ได้เช็คชื่อ", text: "กรุณาแตะเลือกสถานะนักเรียนอย่างน้อย 1 คนก่อนบันทึก", confirmButtonColor: "#006199" });
+      return;
+    }
+
+    syncGpsToExistingPhotos();
+    const allAttached = [...dutyPhotosList, ...boardPhotosList, ...deskPhotosList, ...floorPhotosList];
+    const photoWithExifGps = allAttached.find(p => p.exifGps && p.exifGps.lat && p.exifGps.lon);
+    let effectiveGpsForServer = photoWithExifGps ? photoWithExifGps.exifGps : cachedGps;
+
+    if (!effectiveGpsForServer || !effectiveGpsForServer.lat) {
+      const hasValidGps = await ensureMandatoryGpsPermission(submitData);
+      if (!hasValidGps) return;
+      syncGpsToExistingPhotos();
+      effectiveGpsForServer = cachedGps;
+    }
+
+    let retroInfo = null;
+    if (isAdminMode) {
+      const nickVal = $("adminNicknameInput").value.trim();
+      const idVal = $("adminStudentIdInput").value.trim();
+      const promptRes = await Swal.fire({
+        title: "ยืนยันข้อมูลผู้บันทึกย้อนหลัง",
+        html: `
+          <div style="text-align:left; font-size:13.5px; color:#334155; margin-bottom:6px;">กรุณากรอกชื่อเล่นผู้เช็กย้อนหลังและรหัสนักเรียน</div>
+          <input type="text" id="swalRetroNick" class="swal2-input" value="${nickVal.replace(/"/g, '&quot;')}" placeholder="ชื่อเล่นผู้อัปโหลดข้อมูลย้อนหลัง">
+          <input type="text" id="swalRetroStdId" class="swal2-input" value="${idVal.replace(/"/g, '&quot;')}" placeholder="รหัสนักเรียน (เช่น 45508)">
+        `,
+        confirmButtonText: "ยืนยันและบันทึกข้อมูล",
+        cancelButtonText: "ยกเลิก",
+        showCancelButton: true,
+        confirmButtonColor: "#22a55b",
+        preConfirm: () => {
+          const n = document.getElementById("swalRetroNick").value.trim();
+          const sId = document.getElementById("swalRetroStdId").value.trim();
+          if (!n) { Swal.showValidationMessage("กรุณากรอกชื่อเล่น"); return false; }
+          const check = validateAllowedStudentIds(sId);
+          if (!check.ok) { Swal.showValidationMessage(check.msg); return false; }
+          return { nickname: n, studentId: check.cleanStr };
+        }
+      });
+      if (!promptRes.isConfirmed || !promptRes.value) return;
+      retroInfo = promptRes.value;
+      $("adminNicknameInput").value = retroInfo.nickname;
+      $("adminStudentIdInput").value = retroInfo.studentId;
+    }
+
+    setBusy(true);
+    try {
+      syncGpsToExistingPhotos();
+      const finalAiEval = evaluateAiCountState();
+      const roundPresentForWatermark = getRoundPresentNames();
+      const namesForStamp = roundPresentForWatermark.length > 0 ? roundPresentForWatermark : presentList;
+
+      const base64DutyImages = [];
+      for (let i = 0; i < dutyPhotosList.length; i++) {
+        base64DutyImages.push(await applyWatermark(dutyPhotosList[i], "รูปทำเวร", namesForStamp, retroInfo, verifiedStudentId, finalAiEval.watermarkLine));
+      }
+      const base64BoardImages = [];
+      for (let i = 0; i < boardPhotosList.length; i++) {
+        base64BoardImages.push(await applyWatermark(boardPhotosList[i], "ภาพถ่ายหน้าห้อง หันเข้ากระดาน", namesForStamp, retroInfo, verifiedStudentId, ""));
+      }
+      const base64DeskImages = [];
+      for (let i = 0; i < deskPhotosList.length; i++) {
+        base64DeskImages.push(await applyWatermark(deskPhotosList[i], "ภาพถ่ายหน้าห้อง ที่หันเข้าไปทางโต๊ะนักเรียน", namesForStamp, retroInfo, verifiedStudentId, ""));
+      }
+      const base64FloorImages = [];
+      for (let i = 0; i < floorPhotosList.length; i++) {
+        base64FloorImages.push(await applyWatermark(floorPhotosList[i], "ภาพถ่ายพื้นห้อง", namesForStamp, retroInfo, verifiedStudentId, ""));
+      }
+
+      const dataObj = {
+        dateStr, dayOfWeek,
+        presentList: presentList.join(", ") || "-",
+        leaveList: leaveList.join(", ") || "-",
+        absentList: absentList.join(", ") || "-",
+        imageFiles: base64DutyImages,
+        boardImageFiles: base64BoardImages,
+        deskImageFiles: base64DeskImages,
+        floorImageFiles: base64FloorImages,
+        gpsCoords: effectiveGpsForServer,
+        adminAuth: isAdminMode ? adminCredentials : null,
+        adminNickname: retroInfo ? retroInfo.nickname : "",
+        adminStudentId: retroInfo ? retroInfo.studentId : "",
+        userStudentId: verifiedStudentId || "",
+        aiSummary: finalAiEval.watermarkLine || ""
+      };
+
+      const apiRes = await callGasApi("saveData", { dataObj });
+      setBusy(false);
+      checkCutoffState();
+
+      const msg = apiRes.result || apiRes.message || "";
+      if (msg.startsWith("เกิดข้อผิดพลาด")) {
+        Swal.fire({ icon: "error", title: "บันทึกไม่สำเร็จ", text: msg, confirmButtonColor: "#006199" });
+        return;
+      }
+
+      pastWeekCache = null;
+      uncheckedAbsentCache = null;
+      confetti();
+      Swal.fire({ icon: "success", title: "บันทึกสำเร็จ!", text: msg, confirmButtonText: "ยอดเยี่ยม!", confirmButtonColor: "#22a55b" });
+      resetPhotos();
+      fetchCheckedDutyData(dateStr, dayOfWeek);
+
+    } catch (e) {
+      setBusy(false);
+      checkCutoffState();
+      Swal.fire({ icon: "error", title: "บันทึกไม่สำเร็จ", text: e.message || "ลองตรวจสอบอินเทอร์เน็ตแล้วกดส่งอีกครั้งนะ", confirmButtonColor: "#006199" });
+    }
+  }
+</script>
+</body>
+</html>
