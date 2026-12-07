@@ -46,8 +46,8 @@
   --r-lg: 18px;
   --r-xl: 24px;
   --glass-shell: rgba(248, 250, 252, .34);
-  --glass-panel: rgba(255, 255, 255, .74);        /* โปร่งขึ้นเพื่อให้เห็นภาพพื้นหลัง */
-  --glass-panel-strong: rgba(255, 255, 255, .80);
+  --glass-panel: rgba(255, 255, 255, .50);        /* โปร่งขึ้นเพื่อให้เห็นภาพพื้นหลัง */
+  --glass-panel-strong: rgba(255, 255, 255, .65);
   --glass-border: rgba(255, 255, 255, .46);
 }
 
@@ -564,9 +564,9 @@ input[type="date"] { text-align: left; }
   border: 1px solid var(--glass-border);
   border-radius: var(--r-xl);
   background:
-    linear-gradient(180deg, rgba(250, 252, 254, .34) 0%, rgba(244, 247, 250, .22) 48%, rgba(248, 250, 252, .30) 100%);
-  backdrop-filter: blur(5px) saturate(120%);
-  -webkit-backdrop-filter: blur(5px) saturate(120%);
+    linear-gradient(180deg, rgba(250, 252, 254, .15) 0%, rgba(244, 247, 250, .10) 48%, rgba(248, 250, 252, .15) 100%);
+  backdrop-filter: blur(2px) saturate(120%);
+  -webkit-backdrop-filter: blur(2px) saturate(120%);
   box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, .45);
   animation: enter .45s ease both;
 }
@@ -588,9 +588,9 @@ input[type="date"] { text-align: left; }
   padding: 14px 24px;
   border-bottom: 1px solid rgba(255, 255, 255, .45);
   border-radius: var(--r-xl) var(--r-xl) 0 0;
-  background: rgba(255, 255, 255, .72);
-  backdrop-filter: blur(12px) saturate(125%);
-  -webkit-backdrop-filter: blur(12px) saturate(125%);
+  background: rgba(255, 255, 255, .45);
+  backdrop-filter: blur(6px) saturate(125%);
+  -webkit-backdrop-filter: blur(6px) saturate(125%);
   box-shadow: 0 1px 0 rgba(255, 255, 255, .35);
 }
 .topbar-brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
