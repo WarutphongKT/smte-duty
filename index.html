@@ -15,9 +15,9 @@
   <style>
 :root {
   --ink: #0f172a;
-  --ink-2: #334155;
-  --muted: #64748b;
-  --muted-2: #94a3b8;
+  --ink-2: #1e293b;
+  --muted: #334155;     /* 👈 เปลี่ยนจากสีเทาอ่อน (#64748b) เป็นสีเทาเข้มเกือบดำ อ่านชัดขึ้นมาก */
+  --muted-2: #475569;   /* 👈 เข้มขึ้นจาก #94a3b8 */
   --line: #e2e8f0;
   --line-strong: #cbd5e1;
   --surface: #ffffff;
@@ -46,9 +46,9 @@
   --r-lg: 18px;
   --r-xl: 24px;
   --glass-shell: rgba(248, 250, 252, .48);
-  --glass-panel: rgba(255, 255, 255, .92);        /* เพิ่มความทึบจาก .88 เป็น .92 เพื่อให้อ่านง่าย */
-  --glass-panel-strong: rgba(255, 255, 255, .96); /* เพิ่มความทึบการ์ดรายชื่อเป็น .96 */
-  --glass-border: rgba(255, 255, 255, .35);
+  --glass-panel: rgba(255, 255, 255, .86);        /* 👈 ให้การ์ดสถิติและกล่องรายชื่อมีพื้นรองรับตัวหนังสือชัดๆ */
+  --glass-panel-strong: rgba(255, 255, 255, .92);
+  --glass-border: rgba(255, 255, 255, .52);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -137,7 +137,8 @@ input:focus-visible, button:focus-visible, select:focus-visible, .drop:focus-wit
 
 .eyebrow {
   margin: 0 0 8px;
-  color: #38bdf8; /* เปลี่ยนจากสีน้ำเงินเข้ม เป็นสีฟ้าสว่าง */
+  color: #0369a1; /* สีน้ำเงินเข้มขึ้น */
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.9);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: .14em;
@@ -561,9 +562,10 @@ input[type="date"] { text-align: left; }
   padding: 0;
   border: 1px solid var(--glass-border);
   border-radius: var(--r-xl);
-  background: linear-gradient(180deg, rgba(7, 20, 34, 0.58) 0%, rgba(11, 31, 51, 0.48) 100%);
-  backdrop-filter: blur(14px) saturate(130%);
-  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  background: linear-gradient(180deg, rgba(250, 252, 254, .32) 0%, rgba(244, 247, 250, .24) 100%);
+  /* ลดความเบลอจาก 12px เหลือ 4px (ภาพพื้นหลังจะคมชัดเป็นรูปเป็นร่างขึ้นมาก) */
+  backdrop-filter: blur(4px) saturate(120%);
+  -webkit-backdrop-filter: blur(4px) saturate(120%);
   box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, .45);
   animation: enter .45s ease both;
 }
@@ -585,9 +587,9 @@ input[type="date"] { text-align: left; }
   padding: 14px 24px;
   border-bottom: 1px solid rgba(255, 255, 255, .45);
   border-radius: var(--r-xl) var(--r-xl) 0 0;
-  background: rgba(255, 255, 255, .86);
-  backdrop-filter: blur(20px) saturate(130%);
-  -webkit-backdrop-filter: blur(20px) saturate(130%);
+  background: rgba(255, 255, 255, .75); /* ลดความทึบแถบบนสุดจาก .86 เหลือ .75 */
+  backdrop-filter: blur(8px);            /* ลดความเบลอจาก 20px เหลือ 8px */
+  -webkit-backdrop-filter: blur(8px);
   box-shadow: 0 1px 0 rgba(255, 255, 255, .35);
 }
 .topbar-brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
@@ -674,15 +676,17 @@ input[type="date"] { text-align: left; }
 }
 .page-head h1 {
   margin: 0;
-  color: #ffffff; /* เปลี่ยนหัวข้อหลักเป็นสีขาว */
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); /* เพิ่มเงาบางๆ ให้อ่านง่ายทุกสภาพพื้นหลัง */
+  color: #0f172a;
+  text-shadow: 0 1px 12px rgba(255, 255, 255, 0.95); /* เงาสว่างช่วยให้ตัวอักษรสีดำลอยเด่นบนทุกพื้นหลัง */
   font-size: clamp(23px, 3vw, 30px);
   line-height: 1.25;
   font-weight: 600;
 }
 .page-head .page-desc {
   margin: 6px 0 0;
-  color: #e2e8f0; /* เปลี่ยนคำอธิบายเป็นสีเทาอ่อนสว่าง */
+  color: #1e293b; /* เปลี่ยนจากสีเทาอ่อนเป็นสีเข้ม */
+  font-weight: 500;
+  text-shadow: 0 1px 10px rgba(255, 255, 255, 0.95);
   font-size: 13.5px;
   line-height: 1.6;
 }
