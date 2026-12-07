@@ -16,7 +16,7 @@
 :root {
   --ink: #0f172a;
   --ink-2: #1e293b;
-  --muted: #334155;     /* 👈 เปลี่ยนจากสีเทาอ่อน (#64748b) เป็นสีเทาเข้มเกือบดำ อ่านชัดขึ้นมาก */
+  --muted: #1e293b;     /* 👈 เปลี่ยนจากสีเทาอ่อน (#64748b) เป็นสีเทาเข้มเกือบดำ อ่านชัดขึ้นมาก */
   --muted-2: #475569;   /* 👈 เข้มขึ้นจาก #94a3b8 */
   --line: #e2e8f0;
   --line-strong: #cbd5e1;
@@ -187,6 +187,22 @@ input:focus-visible, button:focus-visible, select:focus-visible, .drop:focus-wit
   bottom: 30px;
   height: 1px;
   background: linear-gradient(90deg, rgba(181, 138, 60, .7), rgba(181, 138, 60, 0));
+}
+    /* ปรับข้อความช่วยเหลือและลิงก์ติดต่อผู้ดูแลระบบให้เข้มและมีเงาสว่างรองรับ */
+.gateway-footer, .help-text, .contact-admin {
+  color: #0f172a !important;
+  font-weight: 600;
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.95), 0 0 2px rgba(255, 255, 255, 1);
+}
+
+.gateway-footer a, .contact-admin a, .help-link {
+  color: #004a75 !important;
+  font-weight: 700;
+  text-decoration: underline;
+  background: rgba(255, 255, 255, 0.72);
+  padding: 3px 10px;
+  border-radius: 999px;
+  display: inline-block;
 }
 
 .brand-lockup { display: flex; align-items: center; gap: 12px; }
@@ -1516,6 +1532,29 @@ input[type="date"] { text-align: left; }
     transition-duration: .01ms !important;
     scroll-behavior: auto !important;
   }
+  /* เพิ่มความคมชัดให้ข้อความทั้งหมดที่อยู่บนพื้นหลังโปร่งแสง */
+.gateway-card p,
+.gateway-card label,
+.gateway-card span,
+.gps-gate-sub,
+.panel-desc,
+.hint,
+.sub-text,
+small {
+  color: #1e293b;
+  font-weight: 600;
+  text-shadow: 0 1px 6px rgba(255, 255, 255, 0.9);
+}
+
+/* หัวข้อหลักให้เข้มจัดและลอยเด่น */
+.gateway-card h1,
+.gateway-card h2,
+.gateway-card h3,
+.gps-gate-title,
+.panel-head h2,
+.card .nm {
+  color: #091322;
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.95);
 }
   </style>
 </head>
