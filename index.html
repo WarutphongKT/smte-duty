@@ -137,7 +137,7 @@ input:focus-visible, button:focus-visible, select:focus-visible, .drop:focus-wit
 
 .eyebrow {
   margin: 0 0 8px;
-  color: #0369a1; /* สีน้ำเงินเข้มขึ้น */
+  color: var(--brand); /* เปลี่ยนตามธีมเทศกาล */
   text-shadow: 0 1px 8px rgba(255, 255, 255, 0.9);
   font-size: 11px;
   font-weight: 700;
@@ -1525,6 +1525,260 @@ input[type="date"] { text-align: left; }
   .week-photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* ---------- Seasonal / important-day themes ---------- */
+#seasonRibbon {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  height: 3px;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, var(--season-c1, #0e7490), var(--season-c2, #b58a3c));
+  transition: opacity .7s ease;
+}
+body.season-on #seasonRibbon { opacity: 1; }
+
+#seasonTint {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .9s ease;
+  background:
+    radial-gradient(circle at 14% 8%, var(--season-tint-a, transparent), transparent 46%),
+    radial-gradient(circle at 86% 92%, var(--season-tint-b, transparent), transparent 44%);
+}
+body.season-on #seasonTint { opacity: .9; }
+
+#seasonDecor {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+#seasonDecor.paused .sp { animation-play-state: paused !important; }
+
+.sp {
+  position: absolute;
+  left: var(--x, 50vw);
+  display: block;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.sp-snow {
+  top: -8vh;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .92);
+  box-shadow: 0 0 6px rgba(255, 255, 255, .65);
+  opacity: var(--o, .8);
+  animation: seasonFall var(--d) linear var(--delay) infinite;
+}
+@keyframes seasonFall {
+  0% { transform: translate3d(0, -10vh, 0); }
+  100% { transform: translate3d(var(--drift), 112vh, 0); }
+}
+
+.sp-heart,
+.sp-balloon {
+  bottom: -12vh;
+  width: var(--s);
+  height: var(--s);
+  animation: seasonRise var(--d) linear var(--delay) infinite;
+}
+.sp-heart { color: var(--season-c1, #e11d48); }
+.sp-heart svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+.sp-balloon {
+  height: calc(var(--s) * 1.18);
+  border-radius: 50% 50% 48% 48%;
+  background:
+    radial-gradient(circle at 34% 26%, rgba(255, 255, 255, .6), transparent 32%),
+    var(--season-c1, #0ea5e9);
+  box-shadow: inset -4px -6px 10px rgba(0, 0, 0, .12);
+}
+.sp-balloon::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 1px;
+  height: calc(var(--s) * .9);
+  background: rgba(255, 255, 255, .55);
+}
+@keyframes seasonRise {
+  0% { transform: translate3d(0, 0, 0) scale(.85); opacity: 0; }
+  10% { opacity: var(--o); }
+  86% { opacity: var(--o); }
+  100% { transform: translate3d(var(--drift), -118vh, 0) scale(1.05); opacity: 0; }
+}
+
+.sp-lantern {
+  bottom: -14vh;
+  width: var(--s);
+  height: calc(var(--s) * 1.3);
+  border-radius: 40% 40% 45% 45% / 30% 30% 60% 60%;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(255, 236, 179, .95), rgba(245, 158, 11, .82) 62%, rgba(180, 83, 9, .9));
+  box-shadow: 0 0 18px rgba(251, 191, 36, .55), 0 0 42px rgba(251, 146, 60, .3);
+  animation: seasonRise var(--d) linear var(--delay) infinite;
+}
+
+.sp-spark {
+  bottom: -6vh;
+  width: var(--s);
+  height: var(--s);
+  background: var(--season-c2, #facc15);
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  filter: drop-shadow(0 0 5px rgba(250, 204, 21, .7));
+  animation: seasonRise var(--d) linear var(--delay) infinite;
+}
+
+.sp-bat {
+  top: var(--y, 20vh);
+  left: -14vw;
+  width: var(--s);
+  height: calc(var(--s) * .55);
+  color: #7c3aed;
+  opacity: var(--o, .7);
+  animation: seasonFly var(--d) linear var(--delay) infinite;
+}
+.sp-bat svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+@keyframes seasonFly {
+  0% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(62vw, -16px, 0); }
+  100% { transform: translate3d(128vw, 8px, 0); }
+}
+
+.sp-drop {
+  top: -8vh;
+  width: calc(var(--s) * .62);
+  height: var(--s);
+  border-radius: 50% 50% 55% 55% / 65% 65% 40% 40%;
+  background: linear-gradient(180deg, rgba(186, 230, 253, .92), rgba(14, 165, 233, .62));
+  opacity: var(--o, .6);
+  animation: seasonFall var(--d) linear var(--delay) infinite;
+}
+
+.sp-petal {
+  top: -8vh;
+  width: var(--s);
+  height: calc(var(--s) * .62);
+  border-radius: 60% 40% 60% 40%;
+  background: var(--season-c1, #f472b6);
+  opacity: var(--o, .65);
+  animation: seasonFallSway var(--d) linear var(--delay) infinite;
+}
+@keyframes seasonFallSway {
+  0% { transform: translate3d(0, -10vh, 0) rotate(0deg); }
+  25% { transform: translate3d(18px, 28vh, 0) rotate(90deg); }
+  50% { transform: translate3d(-12px, 56vh, 0) rotate(180deg); }
+  75% { transform: translate3d(16px, 84vh, 0) rotate(270deg); }
+  100% { transform: translate3d(var(--drift), 112vh, 0) rotate(360deg); }
+}
+
+.sp-candle {
+  bottom: -26px;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(251, 191, 36, .58), rgba(251, 191, 36, 0) 70%);
+  animation: seasonFlicker 3.2s ease-in-out var(--delay) infinite;
+}
+@keyframes seasonFlicker {
+  0%, 100% { opacity: .5; transform: scale(1); }
+  50% { opacity: .95; transform: scale(1.09); }
+}
+
+.season-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 6px 11px;
+  border: 1px solid rgba(148, 163, 184, .5);
+  border-color: color-mix(in srgb, var(--brand, #0e7490) 34%, transparent);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .72);
+  color: var(--brand-dark, #155e75);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.season-badge[hidden] { display: none; }
+.season-badge .icon { width: 14px; height: 14px; color: var(--brand, #0e7490); }
+.season-badge.pulse .icon { animation: seasonIconPulse 2.8s ease-in-out infinite; }
+@keyframes seasonIconPulse {
+  0%, 100% { transform: scale(1); opacity: .85; }
+  50% { transform: scale(1.16); opacity: 1; }
+}
+
+.season-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 4px 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: rgba(255, 255, 255, .72);
+}
+.season-setting strong {
+  display: block;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.season-setting span {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+.season-switch {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: #e2e8f0;
+  cursor: pointer;
+  transition: background .2s, border-color .2s;
+}
+.season-switch span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .24);
+  transition: transform .2s ease;
+}
+.season-switch[aria-checked="true"] {
+  border-color: var(--brand);
+  background: var(--brand);
+}
+.season-switch[aria-checked="true"] span { transform: translateX(20px); }
+
+@media (prefers-reduced-motion: reduce) {
+  #seasonDecor { display: none !important; }
+  .season-badge.pulse .icon { animation: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .01ms !important;
@@ -1584,10 +1838,14 @@ small {
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 8.1A7 7 0 0 1 19 12M17.9 15.9A7 7 0 0 1 5 12"/></symbol>
   <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/><path d="M7 12h10"/></symbol>
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/><path d="M19 15l.7 2.1L22 18l-2.3.8L19 21l-.7-2.2L16 18l2.3-.9Z"/></symbol>
 </svg>
 
 <div class="bg-layer" id="bgA" aria-hidden="true"></div>
 <div class="bg-layer" id="bgB" aria-hidden="true"></div>
+<div id="seasonTint" aria-hidden="true"></div>
+<div id="seasonDecor" aria-hidden="true"></div>
+<div id="seasonRibbon" aria-hidden="true"></div>
 
 <div class="gateway-wrap" id="gatewayScreen">
   <div class="gateway-card">
@@ -1703,6 +1961,10 @@ small {
     </div>
 
     <div class="topbar-meta">
+      <span class="season-badge" id="seasonBadge" hidden>
+        <svg class="icon icon-sm"><use href="#i-sparkle"></use></svg>
+        <span id="seasonBadgeText">วันสำคัญ</span>
+      </span>
       <div class="session-info">
         <span id="sessionUserLabel">
           <svg class="icon icon-sm"><use href="#i-user"></use></svg>
@@ -1937,6 +2199,14 @@ small {
           <label class="field-label" for="adminStudentIdInput">รหัสนักเรียน (5 หลัก) *</label>
           <input type="text" id="adminStudentIdInput" class="retro-input" placeholder="เช่น 45508">
         </div>
+      </div>
+
+      <div class="season-setting">
+        <div>
+          <strong>ตกแต่งตามเทศกาลและวันสำคัญ</strong>
+          <span id="seasonSettingState">เปิดใช้งานอัตโนมัติตามวันที่</span>
+        </div>
+        <button type="button" class="season-switch" id="seasonToggle" role="switch" aria-checked="true" aria-label="เปิดหรือปิดการตกแต่งตามเทศกาล" onclick="toggleSeasonDecor()"><span></span></button>
       </div>
 
       <button type="button" class="btn-admin" id="btnStaffLogout" onclick="logoutToGateway()">ออกจากระบบ</button>
@@ -2557,6 +2827,404 @@ small {
   }
   updateDigitalClock();
   setInterval(updateDigitalClock, 1000);
+
+  /* =========================================================================
+     ธีมเทศกาล / วันสำคัญ (Seasonal themes)
+     - เปลี่ยน accent ทั้งหน้า แต่คงสีสถานะ ทำเวร/ลา/ขาด ไว้เหมือนเดิม
+     - หมดช่วงวันที่จะกลับเป็นหน้าเว็บปกติอัตโนมัติ
+     - พรีวิวได้ด้วย ?theme=christmas หรือปิดด้วย ?theme=off
+     - ตารางวันจันทรคติ: อัปเดตปีละครั้งที่ SEASON_LUNAR_DATES ด้านล่าง
+     ========================================================================= */
+  const SEASON_STORAGE_KEY = "smte_season_decor";
+  const SEASON_VARS = [
+    "--brand", "--brand-dark", "--brand-soft", "--gold",
+    "--season-c1", "--season-c2", "--season-tint-a", "--season-tint-b"
+  ];
+  let currentSeasonKey = null;
+
+  /* วันที่ของเทศกาลจันทรคติ (ค.ศ.) — เพิ่มปีใหม่เมื่อถึงรอบปี */
+  const SEASON_LUNAR_DATES = {
+    chineseNewYear: ["2026-02-17", "2027-02-06"],
+    makha:          ["2026-03-03", "2027-02-21"],
+    visakha:        ["2026-05-31", "2027-05-20"],
+    loykrathong:    ["2026-11-24", "2027-11-13"]
+  };
+
+  function seasonPalette(brand, brandDark, brandSoft, gold, c1, c2, tintA, tintB) {
+    return { brand, brandDark, brandSoft, gold, c1, c2, tintA, tintB };
+  }
+
+  const SEASON_THEMES = [
+    /* ---------- เทศกาลสำคัญ ---------- */
+    {
+      key: "newyear-eve", label: "วันสิ้นปี", type: "observance", priority: 60,
+      from: [12, 31], to: [12, 31], motion: "sparkles",
+      palette: seasonPalette("#a16207", "#854d0e", "#fefce8", "#ca8a04", "#ca8a04", "#facc15",
+        "rgba(202,138,4,.16)", "rgba(250,204,21,.13)")
+    },
+    {
+      key: "newyear", label: "เทศกาลปีใหม่", type: "festival", priority: 30,
+      from: [12, 26], to: [1, 3], motion: "sparkles",
+      palette: seasonPalette("#a16207", "#854d0e", "#fefce8", "#ca8a04", "#ca8a04", "#fde047",
+        "rgba(202,138,4,.16)", "rgba(253,224,71,.13)")
+    },
+    {
+      key: "christmas", label: "เทศกาลคริสต์มาส", type: "festival", priority: 30,
+      from: [12, 10], to: [12, 25], motion: "snow",
+      palette: seasonPalette("#b91c1c", "#991b1b", "#fef2f2", "#15803d", "#b91c1c", "#15803d",
+        "rgba(185,28,28,.15)", "rgba(21,128,61,.12)")
+    },
+    {
+      key: "valentine", label: "วันวาเลนไทน์", type: "festival", priority: 30,
+      from: [2, 7], to: [2, 14], motion: "hearts",
+      palette: seasonPalette("#be123c", "#9f1239", "#fff1f2", "#fb7185", "#e11d48", "#fb7185",
+        "rgba(225,29,72,.15)", "rgba(251,113,133,.12)")
+    },
+    {
+      key: "chinese-new-year", label: "ตรุษจีน", type: "festival", priority: 30,
+      dates: SEASON_LUNAR_DATES.chineseNewYear, motion: "lanterns",
+      palette: seasonPalette("#b91c1c", "#7f1d1d", "#fef2f2", "#d4a017", "#b91c1c", "#d4a017",
+        "rgba(185,28,28,.17)", "rgba(212,160,23,.13)")
+    },
+    {
+      key: "songkran", label: "เทศกาลสงกรานต์", type: "festival", priority: 30,
+      from: [4, 11], to: [4, 16], motion: "droplets",
+      palette: seasonPalette("#0369a1", "#075985", "#e0f2fe", "#38bdf8", "#0ea5e9", "#7dd3fc",
+        "rgba(14,165,233,.16)", "rgba(125,211,252,.13)")
+    },
+    {
+      key: "halloween", label: "เทศกาลฮาโลวีน", type: "festival", priority: 30,
+      from: [10, 25], to: [10, 31], motion: "bats",
+      palette: seasonPalette("#c2410c", "#9a3412", "#fff7ed", "#7c3aed", "#7c3aed", "#ea580c",
+        "rgba(234,88,12,.16)", "rgba(124,58,237,.13)")
+    },
+    {
+      key: "loykrathong", label: "วันลอยกระทง", type: "festival", priority: 30,
+      dates: SEASON_LUNAR_DATES.loykrathong, motion: "lanterns",
+      palette: seasonPalette("#b45309", "#92400e", "#fffbeb", "#d97706", "#d97706", "#fbbf24",
+        "rgba(217,119,6,.16)", "rgba(251,191,36,.13)")
+    },
+
+    /* ---------- วันสำคัญของไทย ---------- */
+    {
+      key: "children", label: "วันเด็กแห่งชาติ", type: "observance", priority: 55,
+      dynamic: "children", motion: "balloons",
+      palette: seasonPalette("#0369a1", "#075985", "#f0f9ff", "#f59e0b", "#0ea5e9", "#fbbf24",
+        "rgba(14,165,233,.15)", "rgba(251,191,36,.13)")
+    },
+    {
+      key: "teachers", label: "วันครู", type: "observance", priority: 55,
+      from: [1, 16], to: [1, 16], motion: "sparkles",
+      palette: seasonPalette("#4338ca", "#3730a3", "#eef2ff", "#d4a017", "#4338ca", "#d4a017",
+        "rgba(67,56,202,.14)", "rgba(212,160,23,.12)")
+    },
+    {
+      key: "makha", label: "วันมาฆบูชา", type: "observance", priority: 55,
+      dates: SEASON_LUNAR_DATES.makha, motion: "candles",
+      palette: seasonPalette("#a16207", "#854d0e", "#fefce8", "#f59e0b", "#f59e0b", "#fde68a",
+        "rgba(245,158,11,.15)", "rgba(253,230,138,.12)")
+    },
+    {
+      key: "womens", label: "วันสตรีสากล", type: "observance", priority: 45,
+      from: [3, 8], to: [3, 8], motion: "petals",
+      palette: seasonPalette("#9d174d", "#831843", "#fdf2f8", "#db2777", "#db2777", "#f9a8d4",
+        "rgba(219,39,119,.14)", "rgba(249,168,212,.12)")
+    },
+    {
+      key: "chakri", label: "วันจักรี", type: "observance", priority: 55,
+      from: [4, 6], to: [4, 6], motion: "sparkles",
+      palette: seasonPalette("#b91c1c", "#991b1b", "#fef2f2", "#d4a017", "#b91c1c", "#d4a017",
+        "rgba(185,28,28,.14)", "rgba(212,160,23,.12)")
+    },
+    {
+      key: "labour", label: "วันแรงงาน", type: "observance", priority: 55,
+      from: [5, 1], to: [5, 1], motion: "sparkles",
+      palette: seasonPalette("#c2410c", "#9a3412", "#fff7ed", "#f59e0b", "#ea580c", "#fbbf24",
+        "rgba(234,88,12,.14)", "rgba(251,191,36,.12)")
+    },
+    {
+      key: "coronation", label: "วันฉัตรมงคล", type: "observance", priority: 55,
+      from: [5, 4], to: [5, 4], motion: "sparkles",
+      palette: seasonPalette("#a16207", "#854d0e", "#fefce8", "#d4a017", "#d4a017", "#fde68a",
+        "rgba(212,160,23,.15)", "rgba(253,230,138,.12)")
+    },
+    {
+      key: "visakha", label: "วันวิสาขบูชา", type: "observance", priority: 55,
+      dates: SEASON_LUNAR_DATES.visakha, motion: "candles",
+      palette: seasonPalette("#a16207", "#854d0e", "#fefce8", "#f59e0b", "#f59e0b", "#fde68a",
+        "rgba(245,158,11,.15)", "rgba(253,230,138,.12)")
+    },
+    {
+      key: "king", label: "วันเฉลิมพระชนมพรรษา ร.10", type: "observance", priority: 55,
+      from: [7, 28], to: [7, 28], motion: "sparkles",
+      palette: seasonPalette("#075985", "#0c4a6e", "#f0f9ff", "#d4a017", "#0ea5e9", "#d4a017",
+        "rgba(14,165,233,.14)", "rgba(212,160,23,.12)")
+    },
+    {
+      key: "thai-language", label: "วันภาษาไทย", type: "observance", priority: 55,
+      from: [7, 29], to: [7, 29], motion: "sparkles",
+      palette: seasonPalette("#1e40af", "#1e3a8a", "#eff6ff", "#3b82f6", "#1d4ed8", "#93c5fd",
+        "rgba(29,78,216,.14)", "rgba(147,197,253,.12)")
+    },
+    {
+      key: "mother", label: "วันแม่แห่งชาติ", type: "observance", priority: 55,
+      from: [8, 12], to: [8, 12], motion: "petals",
+      palette: seasonPalette("#0369a1", "#075985", "#f0f9ff", "#38bdf8", "#7dd3fc", "#e0f2fe",
+        "rgba(125,211,252,.16)", "rgba(224,242,254,.12)")
+    },
+    {
+      key: "science", label: "วันวิทยาศาสตร์", type: "observance", priority: 55,
+      from: [8, 18], to: [8, 18], motion: "sparkles",
+      palette: seasonPalette("#0f766e", "#115e59", "#f0fdfa", "#64748b", "#0ea5e9", "#94a3b8",
+        "rgba(14,165,233,.13)", "rgba(148,163,184,.12)")
+    },
+    {
+      key: "father", label: "วันพ่อแห่งชาติ", type: "observance", priority: 55,
+      from: [12, 5], to: [12, 5], motion: "petals",
+      palette: seasonPalette("#a16207", "#854d0e", "#fefce8", "#eab308", "#eab308", "#facc15",
+        "rgba(234,179,8,.15)", "rgba(250,204,21,.12)")
+    },
+    {
+      key: "constitution", label: "วันรัฐธรรมนูญ", type: "observance", priority: 55,
+      from: [12, 10], to: [12, 10], motion: "sparkles",
+      palette: seasonPalette("#b91c1c", "#991b1b", "#fef2f2", "#1e3a8a", "#b91c1c", "#1e3a8a",
+        "rgba(185,28,28,.14)", "rgba(30,58,138,.12)")
+    },
+
+    /* ---------- วันสำคัญสากล ---------- */
+    {
+      key: "earth", label: "วันคุ้มครองโลก", type: "observance", priority: 45,
+      from: [4, 22], to: [4, 22], motion: "petals",
+      palette: seasonPalette("#15803d", "#166534", "#f0fdf4", "#65a30d", "#22c55e", "#86efac",
+        "rgba(34,197,94,.14)", "rgba(134,239,172,.12)")
+    },
+    {
+      key: "environment", label: "วันสิ่งแวดล้อมโลก", type: "observance", priority: 45,
+      from: [6, 5], to: [6, 5], motion: "petals",
+      palette: seasonPalette("#15803d", "#166534", "#f0fdf4", "#65a30d", "#22c55e", "#86efac",
+        "rgba(34,197,94,.14)", "rgba(134,239,172,.12)")
+    },
+    {
+      key: "peace", label: "วันสันติภาพ", type: "observance", priority: 45,
+      from: [9, 21], to: [9, 21], motion: "petals",
+      palette: seasonPalette("#0f766e", "#115e59", "#f0fdfa", "#38bdf8", "#38bdf8", "#a7f3d0",
+        "rgba(56,189,248,.14)", "rgba(167,243,208,.12)")
+    }
+  ];
+
+  const SEASON_MOTION = {
+    snow:     { count: 16, size: [3, 7],    dur: [9, 18],  opacity: [.45, .9],  drift: 60 },
+    hearts:   { count: 12, size: [12, 22],  dur: [12, 22], opacity: [.35, .7],  drift: 55 },
+    balloons: { count: 8,  size: [16, 28],  dur: [14, 24], opacity: [.5, .85],  drift: 45 },
+    lanterns: { count: 9,  size: [14, 26],  dur: [16, 26], opacity: [.45, .8],  drift: 45 },
+    sparkles: { count: 14, size: [5, 11],   dur: [10, 20], opacity: [.4, .85],  drift: 50 },
+    bats:     { count: 6,  size: [18, 30],  dur: [12, 22], opacity: [.55, .85], drift: 0 },
+    droplets: { count: 14, size: [6, 12],   dur: [4, 8],   opacity: [.35, .7],  drift: 40 },
+    petals:   { count: 12, size: [8, 14],   dur: [10, 18], opacity: [.4, .75],  drift: 60 },
+    candles:  { count: 4,  size: [90, 150], dur: [3, 3],   opacity: [.5, .9],   drift: 0 }
+  };
+
+  /* ชื่อคลาส CSS ของแต่ละอนิเมชัน (รูปเอกพจน์) */
+  const SEASON_MOTION_CLASS = {
+    snow: "snow", hearts: "heart", balloons: "balloon", lanterns: "lantern",
+    sparkles: "spark", bats: "bat", droplets: "drop", petals: "petal", candles: "candle"
+  };
+
+  function getBangkokToday() {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit"
+    }).formatToParts(new Date());
+    const map = {};
+    parts.forEach(p => { if (p.type !== "literal") map[p.type] = p.value; });
+    return { y: Number(map.year), m: Number(map.month), d: Number(map.day) };
+  }
+
+  function secondSaturdayOfJanuary(year) {
+    const first = new Date(Date.UTC(year, 0, 1));
+    const offset = (6 - first.getUTCDay() + 7) % 7;
+    return 1 + offset + 7;
+  }
+
+  function isSeasonActive(theme, today) {
+    if (theme.dynamic === "children") {
+      return today.m === 1 && today.d === secondSaturdayOfJanuary(today.y);
+    }
+    if (theme.dates && theme.dates.length) {
+      const key = `${today.y}-${String(today.m).padStart(2, "0")}-${String(today.d).padStart(2, "0")}`;
+      return theme.dates.includes(key);
+    }
+    if (!theme.from || !theme.to) return false;
+    const current = today.m * 100 + today.d;
+    const start = theme.from[0] * 100 + theme.from[1];
+    const end = theme.to[0] * 100 + theme.to[1];
+    return start <= end ? (current >= start && current <= end) : (current >= start || current <= end);
+  }
+
+  const SEASON_PREVIEW_ALIASES = {
+    xmas: "christmas",
+    "new-year": "newyear",
+    cny: "chinese-new-year",
+    "loy-krathong": "loykrathong",
+    valentines: "valentine"
+  };
+
+  function getSeasonPreviewKey() {
+    try {
+      const raw = new URLSearchParams(window.location.search).get("theme");
+      if (!raw) return "";
+      const key = raw.trim().toLowerCase();
+      return SEASON_PREVIEW_ALIASES[key] || key;
+    } catch (err) {
+      return "";
+    }
+  }
+
+  function isSeasonDecorEnabled() {
+    try { return localStorage.getItem(SEASON_STORAGE_KEY) !== "off"; } catch (err) { return true; }
+  }
+
+  function resolveSeasonTheme() {
+    const previewKey = getSeasonPreviewKey();
+    if (previewKey === "off" || previewKey === "none") return { theme: null, preview: true };
+    if (previewKey) {
+      const found = SEASON_THEMES.find(t => t.key === previewKey);
+      if (found) return { theme: found, preview: true };
+    }
+    if (!isSeasonDecorEnabled()) return { theme: null, preview: false };
+    const today = getBangkokToday();
+    const active = SEASON_THEMES
+      .filter(t => isSeasonActive(t, today))
+      .sort((a, b) => b.priority - a.priority);
+    return { theme: active[0] || null, preview: false };
+  }
+
+  function updateSeasonBadge(theme, preview) {
+    const badge = $("seasonBadge");
+    const text = $("seasonBadgeText");
+    if (!badge || !text) return;
+    if (!theme) { badge.hidden = true; return; }
+    badge.hidden = false;
+    text.textContent = theme.label + (preview ? " · พรีวิว" : "");
+    badge.classList.toggle("pulse", theme.type === "festival");
+    badge.title = theme.label + (preview ? " (โหมดพรีวิว)" : "");
+  }
+
+  function clearSeasonDecorLayer() {
+    const layer = $("seasonDecor");
+    if (layer) layer.innerHTML = "";
+  }
+
+  function renderSeasonDecor(theme) {
+    const layer = $("seasonDecor");
+    if (!layer) return;
+    clearSeasonDecorLayer();
+    if (!theme || theme.motion === "none") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const cfg = SEASON_MOTION[theme.motion];
+    if (!cfg) return;
+
+    const isMobile = window.matchMedia("(max-width: 720px)").matches;
+    const count = isMobile ? Math.max(3, Math.round(cfg.count * 0.55)) : cfg.count;
+    const rand = (min, max) => min + Math.random() * (max - min);
+
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement("span");
+      el.className = "sp sp-" + (SEASON_MOTION_CLASS[theme.motion] || theme.motion);
+      const drift = (Math.random() < 0.5 ? -1 : 1) * rand(10, cfg.drift);
+      el.style.setProperty("--x", rand(2, 96).toFixed(2) + "vw");
+      el.style.setProperty("--s", rand(cfg.size[0], cfg.size[1]).toFixed(1) + "px");
+      el.style.setProperty("--d", rand(cfg.dur[0], cfg.dur[1]).toFixed(1) + "s");
+      el.style.setProperty("--delay", (-rand(0, cfg.dur[1])).toFixed(1) + "s");
+      el.style.setProperty("--o", rand(cfg.opacity[0], cfg.opacity[1]).toFixed(2));
+      el.style.setProperty("--drift", drift.toFixed(0) + "px");
+      if (theme.motion === "bats") {
+        el.style.setProperty("--y", rand(6, 82).toFixed(1) + "vh");
+      }
+      if (theme.motion === "hearts") {
+        el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.7-9.3-9A5.2 5.2 0 0 1 12 6.6 5.2 5.2 0 0 1 21.3 12c-1.8 4.3-9.3 9-9.3 9Z"/></svg>';
+      }
+      if (theme.motion === "bats") {
+        el.innerHTML = '<svg viewBox="0 0 48 24" aria-hidden="true"><path d="M24 8c-2-4-5-6-9-6 1 3 0 6-2 8-3-2-6-2-9-1 2 2 3 5 3 9 3-2 6-2 9 0 2 2 5 3 8 3s6-1 8-3c3-2 6-2 9 0 0-4 1-7 3-9-3-1-6-1-9 1-2-2-3-5-2-8-4 0-7 2-9 6Z"/></svg>';
+      }
+      layer.appendChild(el);
+    }
+  }
+
+  function applySeasonTheme(theme, preview) {
+    const root = document.documentElement;
+    if (!theme) {
+      SEASON_VARS.forEach(v => root.style.removeProperty(v));
+      document.body.classList.remove("season-on");
+      document.body.removeAttribute("data-season");
+      clearSeasonDecorLayer();
+      currentSeasonKey = null;
+      updateSeasonBadge(null, false);
+      updateSeasonSettingUI();
+      return;
+    }
+
+    const sameTheme = currentSeasonKey === theme.key;
+    const p = theme.palette;
+    root.style.setProperty("--brand", p.brand);
+    root.style.setProperty("--brand-dark", p.brandDark);
+    root.style.setProperty("--brand-soft", p.brandSoft);
+    root.style.setProperty("--gold", p.gold);
+    root.style.setProperty("--season-c1", p.c1);
+    root.style.setProperty("--season-c2", p.c2);
+    root.style.setProperty("--season-tint-a", p.tintA);
+    root.style.setProperty("--season-tint-b", p.tintB);
+    document.body.classList.add("season-on");
+    document.body.setAttribute("data-season", theme.key);
+    currentSeasonKey = theme.key;
+    updateSeasonBadge(theme, preview);
+    if (!sameTheme) renderSeasonDecor(theme);
+    updateSeasonSettingUI();
+  }
+
+  function refreshSeasonalTheme() {
+    const { theme, preview } = resolveSeasonTheme();
+    applySeasonTheme(theme, preview);
+  }
+
+  function updateSeasonSettingUI() {
+    const toggle = $("seasonToggle");
+    const state = $("seasonSettingState");
+    if (!toggle || !state) return;
+    const enabled = isSeasonDecorEnabled();
+    toggle.setAttribute("aria-checked", enabled ? "true" : "false");
+    if (getSeasonPreviewKey()) {
+      state.textContent = "กำลังแสดงโหมดพรีวิวจาก URL";
+    } else if (!enabled) {
+      state.textContent = "ปิดอยู่ — หน้าเว็บจะแสดงแบบปกติ";
+    } else if (currentSeasonKey) {
+      const active = SEASON_THEMES.find(t => t.key === currentSeasonKey);
+      state.textContent = active ? "กำลังใช้งาน: " + active.label : "เปิดใช้งานอัตโนมัติตามวันที่";
+    } else {
+      state.textContent = "เปิดใช้งานอัตโนมัติตามวันที่";
+    }
+  }
+
+  function toggleSeasonDecor() {
+    const next = !isSeasonDecorEnabled();
+    try { localStorage.setItem(SEASON_STORAGE_KEY, next ? "on" : "off"); } catch (err) {}
+    refreshSeasonalTheme();
+  }
+
+  refreshSeasonalTheme();
+  setInterval(refreshSeasonalTheme, 30 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => {
+    const layer = $("seasonDecor");
+    if (layer) layer.classList.toggle("paused", document.hidden);
+    if (!document.hidden) refreshSeasonalTheme();
+  });
+  const seasonMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  if (seasonMotionQuery.addEventListener) {
+    seasonMotionQuery.addEventListener("change", () => {
+      const active = SEASON_THEMES.find(t => t.key === currentSeasonKey);
+      renderSeasonDecor(active || null);
+    });
+  }
+
 
   Object.keys(roster).forEach(day => {
     const b = document.createElement("button");
