@@ -45,10 +45,10 @@
   --r: 14px;
   --r-lg: 18px;
   --r-xl: 24px;
-  --glass-shell: rgba(248, 250, 252, .48);
-  --glass-panel: rgba(255, 255, 255, .86);        /* 👈 ให้การ์ดสถิติและกล่องรายชื่อมีพื้นรองรับตัวหนังสือชัดๆ */
-  --glass-panel-strong: rgba(255, 255, 255, .92);
-  --glass-border: rgba(255, 255, 255, .52);
+  --glass-shell: rgba(248, 250, 252, .34);
+  --glass-panel: rgba(255, 255, 255, .74);        /* โปร่งขึ้นเพื่อให้เห็นภาพพื้นหลัง */
+  --glass-panel-strong: rgba(255, 255, 255, .80);
+  --glass-border: rgba(255, 255, 255, .46);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -84,7 +84,7 @@ body::before {
   pointer-events: none;
   background:
     radial-gradient(circle at 50% 0%, rgba(255, 255, 255, .04), transparent 48%),
-    linear-gradient(180deg, rgba(2, 8, 23, .10), rgba(2, 8, 23, .38));
+    linear-gradient(180deg, rgba(2, 8, 23, .03), rgba(2, 8, 23, .18));
 }
 
 .bg-layer {
@@ -143,6 +143,7 @@ input:focus-visible, button:focus-visible, select:focus-visible, .drop:focus-wit
   font-weight: 700;
   letter-spacing: .14em;
   text-transform: uppercase;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .55);
 }
 
 .gateway-wrap {
@@ -562,10 +563,10 @@ input[type="date"] { text-align: left; }
   padding: 0;
   border: 1px solid var(--glass-border);
   border-radius: var(--r-xl);
-  background: linear-gradient(180deg, rgba(250, 252, 254, .32) 0%, rgba(244, 247, 250, .24) 100%);
-  /* ลดความเบลอจาก 12px เหลือ 4px (ภาพพื้นหลังจะคมชัดเป็นรูปเป็นร่างขึ้นมาก) */
-  backdrop-filter: blur(4px) saturate(120%);
-  -webkit-backdrop-filter: blur(4px) saturate(120%);
+  background:
+    linear-gradient(180deg, rgba(250, 252, 254, .34) 0%, rgba(244, 247, 250, .22) 48%, rgba(248, 250, 252, .30) 100%);
+  backdrop-filter: blur(5px) saturate(120%);
+  -webkit-backdrop-filter: blur(5px) saturate(120%);
   box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, .45);
   animation: enter .45s ease both;
 }
@@ -587,9 +588,9 @@ input[type="date"] { text-align: left; }
   padding: 14px 24px;
   border-bottom: 1px solid rgba(255, 255, 255, .45);
   border-radius: var(--r-xl) var(--r-xl) 0 0;
-  background: rgba(255, 255, 255, .75); /* ลดความทึบแถบบนสุดจาก .86 เหลือ .75 */
-  backdrop-filter: blur(8px);            /* ลดความเบลอจาก 20px เหลือ 8px */
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(255, 255, 255, .72);
+  backdrop-filter: blur(12px) saturate(125%);
+  -webkit-backdrop-filter: blur(12px) saturate(125%);
   box-shadow: 0 1px 0 rgba(255, 255, 255, .35);
 }
 .topbar-brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
@@ -684,7 +685,7 @@ input[type="date"] { text-align: left; }
 }
 .page-head .page-desc {
   margin: 6px 0 0;
-  color: #1e293b; /* เปลี่ยนจากสีเทาอ่อนเป็นสีเข้ม */
+  color: #1e293b; /* สีเข้มเพื่อให้อ่านชัดบนพื้นโปร่งแสง */
   font-weight: 500;
   text-shadow: 0 1px 10px rgba(255, 255, 255, 0.95);
   font-size: 13.5px;
@@ -846,7 +847,7 @@ input[type="date"] { text-align: left; }
 }
 .panel-head p {
   margin: 4px 0 0;
-  color: var(--muted);
+  color: var(--ink-2);
   font-size: 12.5px;
   line-height: 1.5;
 }
