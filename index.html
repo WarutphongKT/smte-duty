@@ -4686,9 +4686,17 @@ small {
 
   let photoOptionalOpen = false;
 
+  function getNewDutyNames() {
+    if (!currentDay || !roster[currentDay]) return [];
+    /* เฉพาะคนที่ "เพิ่งถูกเช็คทำเวรในรอบนี้" ไม่นับคนที่เคยเช็คทำเวรไว้แล้ว */
+    return roster[currentDay].filter(name => studentStatus[name] === "ท" && previousStatusMap[name] !== "ท");
+  }
+
   function isPhotoRequired() {
     if (!currentDay || !roster[currentDay]) return false;
-    return roster[currentDay].some(name => studentStatus[name] === "ท");
+    /* บังคับรูปเฉพาะเมื่อ "รอบนี้" มีการเช็คทำเวรใหม่
+       ไม่ใช่การนับคนที่เคยเช็คทำเวรและมีรูปบันทึกไว้แล้วก่อนหน้า */
+    return getNewDutyNames().length > 0;
   }
 
   function toggleOptionalPhotos() {
@@ -4732,7 +4740,7 @@ small {
     } else if (counts["น"] === total) {
       if (noteText) noteText.textContent = "กรุณาเลือกสถานะนักเรียนก่อน ระบบจะแสดงเงื่อนไขการแนบรูปภาพให้อัตโนมัติ";
     } else {
-      if (noteText) noteText.textContent = "รอบนี้มีเฉพาะสถานะลาและ/หรือขาด ไม่ต้องแนบรูปภาพ แต่ยังสามารถแนบเพิ่มเติมได้หากต้องการ";
+      if (noteText) noteText.textContent = "ไม่มีการเช็คทำเวรใหม่ในรอบนี้ (มีเฉพาะสถานะลาและ/หรือขาด) จึงไม่ต้องแนบรูปภาพ แต่แนบเพิ่มเติมได้หากต้องการ";
     }
   }
 
@@ -5082,9 +5090,10 @@ small {
       return;
     }
 
-    const photoRequired = presentList.length > 0;
+    const roundPresentList = getNewDutyNames();
+    const photoRequired = roundPresentList.length > 0;
     if (photoRequired && dutyPhotosList.length === 0) {
-      Swal.fire({ icon: "warning", title: "กรุณาแนบรูปภาพ", text: "จำเป็นต้องแนบรูปถ่ายทำเวรอย่างน้อย 1 รูป", confirmButtonColor: "#0e7490" });
+      Swal.fire({ icon: "warning", title: "กรุณาแนบรูปภาพ", text: "รอบนี้มีการเช็คทำเวรใหม่ จำเป็นต้องแนบรูปถ่ายทำเวรอย่างน้อย 1 รูป", confirmButtonColor: "#0e7490" });
       return;
     }
 
