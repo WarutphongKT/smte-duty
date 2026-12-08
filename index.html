@@ -1605,10 +1605,22 @@ input[type="date"] { text-align: left; }
   height: 3px;
   pointer-events: none;
   opacity: 0;
-  background: linear-gradient(90deg, var(--season-c1, #0e7490), var(--season-c2, #b58a3c));
+  background: linear-gradient(90deg, var(--season-c1, #0e7490), var(--season-c2, #b58a3c), var(--season-c1, #0e7490));
+  background-size: 220% 100%;
   transition: opacity .7s ease;
 }
-body.season-on #seasonRibbon { opacity: 1; }
+body.season-on #seasonRibbon {
+  opacity: 1;
+  animation: ribbonFlow 9s linear infinite, ribbonShimmer 4.8s ease-in-out infinite;
+}
+@keyframes ribbonFlow {
+  from { background-position: 0% 0; }
+  to { background-position: 200% 0; }
+}
+@keyframes ribbonShimmer {
+  0%, 100% { box-shadow: 0 0 0 rgba(0, 0, 0, 0); }
+  50% { box-shadow: 0 0 14px color-mix(in srgb, var(--season-c2, #b58a3c) 55%, transparent); }
+}
 body.season-on .container,
 body.season-on .gateway-card {
   border-color: color-mix(in srgb, var(--brand, #0e7490) 30%, var(--glass-border, rgba(255, 255, 255, .46)));
@@ -1628,7 +1640,18 @@ body.season-on .container {
     radial-gradient(circle at 14% 8%, var(--season-tint-a, transparent), transparent 46%),
     radial-gradient(circle at 86% 92%, var(--season-tint-b, transparent), transparent 44%);
 }
-body.season-on #seasonTint { opacity: .9; }
+body.season-on #seasonTint {
+  opacity: .9;
+  animation: seasonTintBreathe 15s ease-in-out infinite, seasonTintDrift 27s ease-in-out infinite alternate;
+}
+@keyframes seasonTintBreathe {
+  0%, 100% { opacity: .74; }
+  50% { opacity: .97; }
+}
+@keyframes seasonTintDrift {
+  from { transform: translate3d(-1.6%, -1%, 0) scale(1.06); }
+  to { transform: translate3d(1.6%, 1.4%, 0) scale(1.08); }
+}
 
 #seasonDecor {
   position: fixed;
@@ -1674,7 +1697,7 @@ body.season-on #seasonTint { opacity: .9; }
   width: min(112vw, 1280px);
   transform: translate(-50%, -50%);
   opacity: .15;
-  animation: none;
+  animation: ornBackFloat 21s ease-in-out infinite;
   filter: none;
 }
 .orn.delay-1 { animation-delay: -2.4s; }
@@ -1683,18 +1706,73 @@ body.season-on #seasonTint { opacity: .9; }
 .orn.orn-pulse { animation-name: ornPulse; }
 .orn.orn-sway-slow { animation-duration: 13s; }
 
+/* ----------  ornaments ด้านหน้ากรอบ (มองเห็นทับกรอบข้อความ) ---------- */
+.season-front {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+}
+.season-front:empty { display: none; }
+.season-front .fron {
+  position: absolute;
+  display: block;
+  width: clamp(42px, 4vw, 54px);
+  aspect-ratio: 1;
+  color: var(--season-c1, #0e7490);
+  opacity: .9;
+  filter: drop-shadow(0 10px 18px rgba(2, 8, 23, .22)) drop-shadow(0 0 16px color-mix(in srgb, currentColor 30%, transparent));
+  animation: frontSway 8.5s ease-in-out infinite;
+  will-change: transform;
+}
+.season-front .fron svg { display: block; width: 100%; height: 100%; fill: currentColor; stroke: none; }
+.season-front .fron.alt { color: var(--season-c2, #b58a3c); }
+.season-front .fron.gold { color: var(--gold, #b58a3c); }
+.season-front .fron.white { color: #f8fafc; opacity: .75; }
+.season-front .fron.fron-wide { width: clamp(52px, 4.8vw, 66px); aspect-ratio: 60 / 40; }
+.season-front .fron-tl { top: -30px; left: -30px; }
+.season-front .fron-tr { top: -30px; right: -30px; animation-name: frontBob; animation-delay: -2.6s; }
+.season-front .fron-bl { bottom: -30px; left: -30px; animation-name: frontPulse; animation-delay: -4.1s; }
+.season-front .fron-br { bottom: -30px; right: -30px; animation-name: frontDrift; animation-delay: -1.2s; }
+.season-front.paused .fron { animation-play-state: paused !important; }
+
+@keyframes frontSway {
+  0%, 100% { transform: rotate(-6deg) translateY(0); }
+  50% { transform: rotate(4deg) translateY(-5px); }
+}
+@keyframes frontBob {
+  0%, 100% { transform: translateY(0) rotate(2deg); }
+  50% { transform: translateY(-8px) rotate(-2deg); }
+}
+@keyframes frontPulse {
+  0%, 100% { transform: scale(.94) rotate(-2deg); opacity: .7; }
+  50% { transform: scale(1.06) rotate(2deg); opacity: .92; }
+}
+@keyframes frontDrift {
+  0%, 100% { transform: translateY(0) rotate(5deg); }
+  50% { transform: translateY(-6px) rotate(-4deg); }
+}
+
 @keyframes ornBob {
   0%, 100% { transform: translateY(0) rotate(-1.5deg); }
   50% { transform: translateY(-11px) rotate(1.5deg); }
 }
 @keyframes ornSway {
-  0%, 100% { transform: rotate(-5deg); }
-  50% { transform: rotate(5deg); }
+  0%, 100% { transform: rotate(-5deg) translateX(0); }
+  50% { transform: rotate(5deg) translateX(4px); }
+}
+@keyframes ornBackFloat {
+  0%, 100% { transform: translate(-50%, -50%) rotate(-2deg) scale(1); }
+  50% { transform: translate(-50%, -53.5%) rotate(2deg) scale(1.04); }
 }
 @keyframes ornPulse {
   0%, 100% { opacity: .4; transform: scale(.96); }
   50% { opacity: .8; transform: scale(1.04); }
 }
+
+/* หยุด motion ของฉากเมื่อแท็บถูกซ่อน */
+.season-paused #seasonTint,
+.season-paused #seasonRibbon { animation-play-state: paused !important; }
 
 @media (max-width: 720px) {
   .orn { width: 82px; opacity: .64; }
@@ -1703,11 +1781,19 @@ body.season-on #seasonTint { opacity: .9; }
   .orn.orn-tr { top: 66px; right: -4px; }
   .orn.orn-bl, .orn.orn-br { bottom: 2px; }
   .orn.orn-back { width: 138vw; opacity: .11; }
+  .season-front .fron { width: 38px; }
+  .season-front .fron.fron-wide { width: 46px; }
+  .season-front .fron-tl { top: -14px; left: -10px; }
+  .season-front .fron-tr { top: -14px; right: -10px; }
+  .season-front .fron-bl { bottom: -14px; left: -10px; }
+  .season-front .fron-br { bottom: -14px; right: -10px; }
 }
 @media (max-width: 430px) {
   .orn { width: 74px; opacity: .6; }
   .orn.orn-tl, .orn.orn-tr { width: 66px; opacity: .56; }
   .orn.orn-back { width: 150vw; opacity: .1; }
+  .season-front .fron { width: 36px; }
+  .season-front .fron.fron-wide { width: 42px; }
 }
 
 .sp {
@@ -2097,6 +2183,7 @@ small {
       </div>
     </section>
   </div>
+  <div class="season-front" id="seasonFrontGateway" aria-hidden="true"></div>
 </div>
 
 <div class="staff-modal-overlay" id="staffLoginModal" onclick="if(event.target===this) closeStaffLoginModal()">
@@ -2409,6 +2496,7 @@ small {
       </a>
     </div>
   </div>
+  <div class="season-front" id="seasonFrontApp" aria-hidden="true"></div>
 </div>
 
 <div class="week-modal-overlay" id="weekPhotoModal">
@@ -3455,6 +3543,28 @@ small {
     }).join("");
   }
 
+  function renderSeasonFront(theme) {
+    const layers = [$("seasonFrontGateway"), $("seasonFrontApp")].filter(Boolean);
+    if (!layers.length) return;
+    layers.forEach(layer => { layer.innerHTML = ""; });
+    if (!theme) return;
+    const items = (SEASON_SCENES[theme.key] || []).filter(it => it.pos && it.pos !== "back");
+    if (!items.length) return;
+
+    const html = items.map(item => {
+      const cls = ["fron", "fron-" + item.pos];
+      const raw = item.cls || "";
+      if (/\balt\b/.test(raw)) cls.push("alt");
+      if (/\bgold\b/.test(raw)) cls.push("gold");
+      if (/\bwhite\b/.test(raw)) cls.push("white");
+      if (/\born-wide\b/.test(raw)) cls.push("fron-wide");
+      const vb = SEASON_ICON_VIEWBOX[item.icon] || "0 0 64 64";
+      return `<span class="${cls.join(" ")}"><svg viewBox="${vb}" aria-hidden="true"><use href="#${item.icon}"></use></svg></span>`;
+    }).join("");
+
+    layers.forEach(layer => { layer.innerHTML = html; });
+  }
+
   function getBangkokToday() {
     const parts = new Intl.DateTimeFormat("en-CA", {
       timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit"
@@ -3585,6 +3695,7 @@ small {
       document.body.removeAttribute("data-season");
       clearSeasonDecorLayer();
       renderSeasonScene(null);
+      renderSeasonFront(null);
       currentSeasonKey = null;
       updateSeasonBadge(null, false);
       updateSeasonSettingUI();
@@ -3608,6 +3719,7 @@ small {
     if (!sameTheme) {
       renderSeasonDecor(theme);
       renderSeasonScene(theme);
+      renderSeasonFront(theme);
     }
     updateSeasonSettingUI();
   }
@@ -3644,10 +3756,15 @@ small {
   refreshSeasonalTheme();
   setInterval(refreshSeasonalTheme, 30 * 60 * 1000);
   document.addEventListener("visibilitychange", () => {
+    document.body.classList.toggle("season-paused", document.hidden);
     const layer = $("seasonDecor");
     if (layer) layer.classList.toggle("paused", document.hidden);
     const scene = $("seasonScene");
     if (scene) scene.classList.toggle("paused", document.hidden);
+    ["seasonFrontGateway", "seasonFrontApp"].forEach(id => {
+      const front = $(id);
+      if (front) front.classList.toggle("paused", document.hidden);
+    });
     if (!document.hidden) refreshSeasonalTheme();
   });
   const seasonMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
