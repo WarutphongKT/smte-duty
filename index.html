@@ -5185,9 +5185,17 @@ small {
         base64FloorImages.push(await applyWatermark(floorPhotosList[i], "ภาพถ่ายพื้นห้อง", namesForStamp, retroInfo, verifiedStudentId, ""));
       }
 
+      /* ส่งรายชื่อ "ผู้ทำเวร" ให้เซิร์ฟเวอร์เฉพาะเมื่อรอบนี้มีการทำเวรใหม่
+         หรือมีรูปแนบ ถ้าเป็นการมาเช็คเฉพาะ ลา/ขาด ภายหลัง จะไม่ส่งรายชื่อ
+         ผู้ที่เคยทำเวรไว้แล้วซ้ำ เพื่อไม่ให้เซิร์ฟเวอร์เวอร์ชันเดิมบังคับแนบรูป */
+      const newDutyForServer = getNewDutyNames();
+      const presentListForServer = (newDutyForServer.length > 0 || allAttached.length > 0)
+        ? (presentList.join(", ") || "-")
+        : "-";
+
       const dataObj = {
         dateStr, dayOfWeek,
-        presentList: presentList.join(", ") || "-",
+        presentList: presentListForServer,
         leaveList: leaveList.join(", ") || "-",
         absentList: absentList.join(", ") || "-",
         imageFiles: base64DutyImages,
