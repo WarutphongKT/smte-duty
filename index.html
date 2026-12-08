@@ -1255,7 +1255,7 @@ input[type="date"] { text-align: left; }
   box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, .40);
 }
 .admin-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
-.btn-week-photos, .btn-missed-report {
+.btn-week-photos, .btn-missed-report, .btn-day-summary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1272,6 +1272,14 @@ input[type="date"] { text-align: left; }
   cursor: pointer;
 }
 .btn-week-photos:hover, .btn-missed-report:hover { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); }
+.btn-day-summary {
+  grid-column: 1 / -1;
+  border-color: color-mix(in srgb, var(--brand, #0e7490) 42%, #ffffff);
+  background: var(--brand-soft, #ecfeff);
+  color: var(--brand, #0e7490);
+}
+.btn-day-summary:hover { background: color-mix(in srgb, var(--brand-soft, #ecfeff) 65%, #ffffff); border-color: var(--brand, #0e7490); }
+.btn-day-summary .icon { color: currentColor; }
 
 .admin-date-label { margin-top: 2px; }
 .pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 16px; }
@@ -1349,6 +1357,68 @@ input[type="date"] { text-align: left; }
   cursor: pointer;
 }
 .btn-close-modal:hover { border-color: #fecaca; color: var(--absent); background: #fef2f2; }
+
+/* ---------- สรุปผลประจำวัน ---------- */
+.day-summary-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.day-summary-controls .field-label { display: block; margin-bottom: 6px; }
+.day-summary-controls input[type="date"] { width: auto; min-width: 190px; }
+.btn-summary-refresh {
+  min-height: 42px;
+  padding: 9px 16px;
+  border: 1px solid var(--brand, #0e7490);
+  border-radius: var(--r-sm);
+  background: var(--brand, #0e7490);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-summary-refresh:hover { filter: brightness(1.08); }
+.day-summary-status { min-height: 18px; margin-bottom: 8px; color: var(--muted); font-size: 12px; }
+.day-summary-text {
+  margin: 0;
+  padding: 16px 18px;
+  max-height: 58vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-family: 'IBM Plex Sans Thai', 'Sarabun', sans-serif;
+  font-size: 13px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  word-break: break-word;
+  tab-size: 2;
+}
+.day-summary-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.day-summary-actions button {
+  min-height: 38px;
+  padding: 8px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.day-summary-actions button:hover { border-color: var(--brand, #0e7490); color: var(--brand, #0e7490); background: var(--brand-soft, #ecfeff); }
+.day-summary-actions button.primary {
+  border-color: var(--brand, #0e7490);
+  background: var(--brand, #0e7490);
+  color: #ffffff;
+}
+.day-summary-actions button.primary:hover { filter: brightness(1.08); background: var(--brand, #0e7490); color: #ffffff; }
+.day-summary-copy-state { align-self: center; margin-left: 2px; color: #15803d; font-size: 12px; font-weight: 600; }
 
 .week-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 10px; }
 .week-tab {
@@ -1582,18 +1652,18 @@ body.season-on #seasonTint { opacity: .9; }
 .orn {
   position: absolute;
   display: block;
-  width: clamp(78px, 8.4vw, 146px);
+  width: clamp(84px, 9vw, 158px);
   aspect-ratio: 1;
   color: var(--season-c1, #0e7490);
-  opacity: .62;
-  filter: drop-shadow(0 12px 24px rgba(2, 8, 23, .22));
+  opacity: .8;
+  filter: drop-shadow(0 10px 20px rgba(2, 8, 23, .28)) drop-shadow(0 0 22px color-mix(in srgb, currentColor 34%, transparent));
   animation: ornBob 9s ease-in-out infinite;
 }
 .orn svg { display: block; width: 100%; height: 100%; fill: currentColor; stroke: none; }
 .orn.alt { color: var(--season-c2, #b58a3c); }
 .orn.gold { color: var(--gold, #b58a3c); }
-.orn.white { color: #f8fafc; opacity: .42; }
-.orn.orn-wide { width: clamp(94px, 10vw, 180px); aspect-ratio: 60 / 40; }
+.orn.white { color: #f8fafc; opacity: .58; filter: drop-shadow(0 8px 18px rgba(2, 8, 23, .32)) drop-shadow(0 0 18px rgba(248, 250, 252, .28)); }
+.orn.orn-wide { width: clamp(100px, 11vw, 194px); aspect-ratio: 60 / 40; }
 .orn.orn-tl { top: clamp(72px, 11vh, 132px); left: clamp(6px, 1.7vw, 30px); animation-name: ornSway; }
 .orn.orn-tr { top: clamp(62px, 9vh, 118px); right: clamp(6px, 1.7vw, 30px); animation-name: ornSway; animation-direction: reverse; }
 .orn.orn-bl { bottom: clamp(12px, 3vh, 34px); left: clamp(6px, 1.7vw, 30px); animation-name: ornBob; }
@@ -1601,9 +1671,9 @@ body.season-on #seasonTint { opacity: .9; }
 .orn.orn-back {
   top: 50%;
   left: 50%;
-  width: min(82vw, 880px);
+  width: min(112vw, 1280px);
   transform: translate(-50%, -50%);
-  opacity: .09;
+  opacity: .15;
   animation: none;
   filter: none;
 }
@@ -1627,15 +1697,17 @@ body.season-on #seasonTint { opacity: .9; }
 }
 
 @media (max-width: 720px) {
-  .orn { width: 72px; opacity: .5; }
-  .orn.orn-wide { width: 84px; }
-  .orn.orn-tl { top: 86px; left: 2px; }
-  .orn.orn-tr { top: 76px; right: 2px; }
-  .orn.orn-bl, .orn.orn-br { bottom: 4px; }
-  .orn.orn-back { width: 118vw; opacity: .10; }
+  .orn { width: 82px; opacity: .64; }
+  .orn.orn-wide { width: 92px; }
+  .orn.orn-tl { top: 76px; left: -4px; }
+  .orn.orn-tr { top: 66px; right: -4px; }
+  .orn.orn-bl, .orn.orn-br { bottom: 2px; }
+  .orn.orn-back { width: 138vw; opacity: .11; }
 }
 @media (max-width: 430px) {
-  .orn.orn-tl, .orn.orn-tr { width: 60px; opacity: .42; }
+  .orn { width: 74px; opacity: .6; }
+  .orn.orn-tl, .orn.orn-tr { width: 66px; opacity: .56; }
+  .orn.orn-back { width: 150vw; opacity: .1; }
 }
 
 .sp {
@@ -2296,6 +2368,11 @@ small {
           <svg class="icon icon-sm"><use href="#i-alert"></use></svg>
           รายชื่อคนไม่เช็คเวร / ขาด
         </button>
+
+        <button type="button" class="btn-day-summary" onclick="openDaySummaryModal()">
+          <svg class="icon icon-sm"><use href="#i-file"></use></svg>
+          สรุปผลการทำเวรประจำวัน
+        </button>
       </div>
 
       <label class="field-label admin-date-label" for="adminDateInput">เลือกวันที่ต้องการตรวจสอบ / ตรวจสอบย้อนหลัง</label>
@@ -2368,6 +2445,36 @@ small {
 
     <div id="uaReportContent">
       <div style="text-align:center; padding:30px; color:#64748b;">กำลังตรวจสอบข้อมูลจาก Google Sheet...</div>
+    </div>
+  </div>
+</div>
+
+<div class="week-modal-overlay" id="daySummaryModal">
+  <div class="week-modal-box day-summary-box">
+    <div class="week-modal-head">
+      <h3>สรุปผลการทำเวรประจำวัน</h3>
+      <button type="button" class="btn-close-modal" onclick="closeDaySummaryModal()">
+        <svg class="icon icon-sm"><use href="#i-x"></use></svg>
+        ปิด
+      </button>
+    </div>
+
+    <div class="day-summary-controls">
+      <div>
+        <label class="field-label" for="daySummaryDateInput">เลือกวันที่ต้องการสรุป</label>
+        <input type="date" id="daySummaryDateInput" onchange="renderDaySummaryForSelectedDate()">
+      </div>
+      <button type="button" class="btn-summary-refresh" onclick="renderDaySummaryForSelectedDate(true)">สร้างสรุปใหม่</button>
+    </div>
+
+    <div class="day-summary-status" id="daySummaryStatus"></div>
+    <pre class="day-summary-text" id="daySummaryText">กำลังโหลดข้อมูล...</pre>
+
+    <div class="day-summary-actions">
+      <button type="button" class="primary" onclick="copyDaySummaryText()">คัดลอกข้อความ</button>
+      <button type="button" onclick="downloadDaySummaryText()">ดาวน์โหลด .txt</button>
+      <button type="button" onclick="closeDaySummaryModal()">ปิด</button>
+      <span class="day-summary-copy-state" id="daySummaryCopyState"></span>
     </div>
   </div>
 </div>
@@ -4169,6 +4276,186 @@ small {
     });
 
     $("uaReportContent").innerHTML = html;
+  }
+
+  /* ---------- สรุปผลการทำเวรประจำวัน (ข้อความ) ---------- */
+  let daySummaryTextCache = "";
+  let daySummaryRequestSeq = 0;
+
+  function openDaySummaryModal() {
+    if (!isAdminMode && !isTeacherMode) return;
+    const dateStr = activeDateStr || $("adminDateInput").value || getTodayStr();
+    $("daySummaryDateInput").value = dateStr || getTodayStr();
+    $("daySummaryCopyState").textContent = "";
+    $("daySummaryModal").style.display = "block";
+    document.body.style.overflow = "hidden";
+    renderDaySummaryForSelectedDate(true);
+  }
+
+  function closeDaySummaryModal() {
+    daySummaryRequestSeq++;
+    $("daySummaryModal").style.display = "none";
+    document.body.style.overflow = "";
+  }
+
+  async function renderDaySummaryForSelectedDate(force) {
+    const dateStr = $("daySummaryDateInput").value;
+    const out = $("daySummaryText");
+    const statusEl = $("daySummaryStatus");
+    if (!dateStr) {
+      out.textContent = "กรุณาเลือกวันที่ต้องการสรุป";
+      statusEl.textContent = "";
+      return;
+    }
+
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const dateObj = new Date(y, m - 1, d);
+    const dayName = DAYS[dateObj.getDay()];
+    const requestId = ++daySummaryRequestSeq;
+    $("daySummaryCopyState").textContent = "";
+
+    if (!dayName || !roster[dayName]) {
+      daySummaryTextCache = [
+        "สรุปผลการทำเวรประจำวัน",
+        formatThaiDateFull(dateStr),
+        "",
+        "วันนี้ไม่มีเวรประจำวัน (วันหยุดสุดสัปดาห์) จึงไม่มีข้อมูลการเช็คเวร"
+      ].join("\n");
+      out.textContent = daySummaryTextCache;
+      statusEl.textContent = "ไม่ต้องมีข้อมูลการเช็คเวร";
+      return;
+    }
+
+    statusEl.textContent = "กำลังโหลดข้อมูลจาก Google Sheet...";
+    out.textContent = "กำลังโหลดข้อมูล...";
+
+    try {
+      const res = await callGasApi("getExistingData", { dateStr, dayOfWeek: dayName });
+      if (requestId !== daySummaryRequestSeq) return;
+
+      const found = !!(res && res.found);
+      const presentSet = new Set(found && Array.isArray(res.presentList) ? res.presentList : []);
+      const leaveSet = new Set(found && Array.isArray(res.leaveList) ? res.leaveList : []);
+      const absentSet = new Set(found && Array.isArray(res.absentList) ? res.absentList : []);
+
+      const rosterNames = roster[dayName] || [];
+      const rosterSet = new Set(rosterNames);
+      const present = rosterNames.filter(n => presentSet.has(n));
+      const leave = rosterNames.filter(n => leaveSet.has(n));
+      const absent = rosterNames.filter(n => absentSet.has(n));
+      const unchecked = rosterNames.filter(n => !presentSet.has(n) && !leaveSet.has(n) && !absentSet.has(n));
+
+      /* เผื่อชีตมีชื่อที่อยู่นอกรายชื่อปัจจุบัน ก็ยังแสดงไว้ไม่ให้ข้อมูลหาย */
+      presentSet.forEach(n => { if (!rosterSet.has(n)) present.push(n); });
+      leaveSet.forEach(n => { if (!rosterSet.has(n)) leave.push(n); });
+      absentSet.forEach(n => { if (!rosterSet.has(n)) absent.push(n); });
+
+      const counts = (res && res.photoCounts) || { duty: 0, board: 0, desk: 0, floor: 0 };
+      const photoTotal = Number(counts.duty || 0) + Number(counts.board || 0) + Number(counts.desk || 0) + Number(counts.floor || 0);
+      const checkedTotal = present.length + leave.length + absent.length;
+      const totalNames = rosterNames.length;
+      const allChecked = unchecked.length === 0;
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      const buildTime = `${formatThaiDateFull(getTodayStr())} เวลา ${hh}:${mm} น.`;
+
+      const unsavedCount = dateStr === activeDateStr
+        ? Object.keys(touchedInSession || {}).filter(n => studentStatus[n] !== previousStatusMap[n]).length
+        : 0;
+
+      const lines = [];
+      lines.push("สรุปผลการทำเวรประจำวัน");
+      lines.push(formatThaiDateFull(dateStr));
+      lines.push("ผู้จัดทำสรุป: " + (isAdminMode ? "ผู้ดูแลระบบ" : "คุณครู"));
+      lines.push("");
+      lines.push(found ? "สถานะข้อมูล: บันทึกในระบบแล้ว" : "สถานะข้อมูล: ยังไม่มีการบันทึกข้อมูลในระบบ");
+      if (unsavedCount > 0) {
+        lines.push("หมายเหตุ: หน้านี้มีการแก้ไขสถานะที่ยังไม่บันทึก " + unsavedCount + " รายการ");
+      }
+      lines.push("");
+      lines.push("ภาพรวม (รายชื่อในตาราง " + totalNames + " คน)");
+      lines.push("- ทำเวร: " + present.length + " คน");
+      lines.push("- ลา: " + leave.length + " คน");
+      lines.push("- ขาด: " + absent.length + " คน");
+      lines.push("- ยังไม่เช็ค: " + unchecked.length + " คน");
+      lines.push("- ตรวจแล้ว: " + checkedTotal + "/" + totalNames + " คน");
+      lines.push("- สรุป: " + (allChecked ? "ตรวจครบทุกคนแล้ว" : "ยังคงเหลือ " + unchecked.length + " คนที่ยังไม่เช็ค"));
+      lines.push("");
+      lines.push("รายชื่อผู้ทำเวร (" + present.length + " คน)");
+      lines.push(present.length > 0 ? present.map((n, i) => `${i + 1}. ${n}`).join("\n") : "- ไม่มี");
+      lines.push("");
+      lines.push("รายชื่อผู้ลา (" + leave.length + " คน)");
+      lines.push(leave.length > 0 ? leave.map((n, i) => `${i + 1}. ${n}`).join("\n") : "- ไม่มี");
+      lines.push("");
+      lines.push("รายชื่อผู้ขาด (" + absent.length + " คน)");
+      lines.push(absent.length > 0 ? absent.map((n, i) => `${i + 1}. ${n}`).join("\n") : "- ไม่มี");
+      lines.push("");
+      lines.push("รายชื่อที่ยังไม่เช็ค (" + unchecked.length + " คน)");
+      lines.push(unchecked.length > 0 ? unchecked.map((n, i) => `${i + 1}. ${n}`).join("\n") : "- ไม่มี");
+      lines.push("");
+      lines.push("รูปภาพที่แนบ");
+      lines.push("- รูปทำเวร: " + Number(counts.duty || 0) + " รูป");
+      lines.push("- ภาพหน้าห้อง (หันเข้ากระดาน): " + Number(counts.board || 0) + " รูป");
+      lines.push("- ภาพหน้าห้อง (หันเข้าโต๊ะนักเรียน): " + Number(counts.desk || 0) + " รูป");
+      lines.push("- ภาพพื้นห้อง: " + Number(counts.floor || 0) + " รูป");
+      lines.push("- รวมทั้งหมด: " + photoTotal + " รูป");
+      lines.push("");
+      lines.push("สร้างเมื่อ " + buildTime);
+
+      daySummaryTextCache = lines.join("\n");
+      out.textContent = daySummaryTextCache;
+      statusEl.textContent = found ? "อัปเดตข้อมูลล่าสุดแล้ว" : "ยังไม่พบข้อมูลที่บันทึกของวันนี้";
+    } catch (err) {
+      if (requestId !== daySummaryRequestSeq) return;
+      statusEl.textContent = "โหลดข้อมูลไม่สำเร็จ";
+      out.textContent = "ไม่สามารถดึงข้อมูลของวันนี้ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองกด “สร้างสรุปใหม่” อีกครั้ง\n\nรายละเอียด: " + (err && err.message ? err.message : "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้");
+      daySummaryTextCache = out.textContent;
+    }
+  }
+
+  function copyDaySummaryText() {
+    if (!daySummaryTextCache) return;
+    const state = $("daySummaryCopyState");
+    const done = () => {
+      state.textContent = "คัดลอกแล้ว ✓";
+      setTimeout(() => {
+        if (state.textContent === "คัดลอกแล้ว ✓") state.textContent = "";
+      }, 2500);
+    };
+    const fallbackCopy = () => {
+      const ta = document.createElement("textarea");
+      ta.value = daySummaryTextCache;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      ta.remove();
+      return ok;
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(daySummaryTextCache).then(done).catch(() => { if (fallbackCopy()) done(); });
+    } else if (fallbackCopy()) {
+      done();
+    }
+  }
+
+  function downloadDaySummaryText() {
+    if (!daySummaryTextCache) return;
+    const dateStr = $("daySummaryDateInput").value || getTodayStr();
+    const blob = new Blob(["\uFEFF" + daySummaryTextCache], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "สรุปการทำเวร_" + dateStr + ".txt";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
 
   /* ---------- ดูภาพทำเวรย้อนหลัง 1 สัปดาห์ (พร้อมตัวเลือกประเภทภาพ) ---------- */
