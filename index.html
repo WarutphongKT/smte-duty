@@ -8,10 +8,168 @@
   <title>ระบบบันทึกการทำเวรประจำวัน | SMTE 5/9</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-  <script src="https://cdn.jsdelivr.net/npm/exifr/dist/lite.umd.js"></script>
+  <link rel="preconnect" href="https://lh3.googleusercontent.com">
+  <script>
+    /* โหลดฟอนต์และไลบรารีภายนอกแบบไม่บล็อกการแสดงผล/การพิมพ์
+       เดิม <link> และ <script> เหล่านี้อยู่ใน critical path ทำให้หน้าจอค้างจนโหลดครบ */
+    (function () {
+      var FONT_CSS = "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap";
+      var VENDORS = {
+        swal: [
+          "https://cdn.jsdelivr.net/npm/sweetalert2@11",
+          "https://unpkg.com/sweetalert2@11"
+        ],
+        exifr: [
+          "https://cdn.jsdelivr.net/npm/exifr/dist/lite.umd.js",
+          "https://unpkg.com/exifr/dist/lite.umd.js"
+        ]
+      };
+      var pendingLoads = {};
+      var swalQueue = [];
+      var swalFallback = null;
+
+      function loadScriptList(urls, index) {
+        return new Promise(function (resolve, reject) {
+          if (index >= urls.length) { reject(new Error("โหลดไลบรารีภายนอกไม่สำเร็จ")); return; }
+          var s = document.createElement("script");
+          s.src = urls[index];
+          s.async = true;
+          s.crossOrigin = "anonymous";
+          s.onload = function () { resolve(); };
+          s.onerror = function () { s.remove(); loadScriptList(urls, index + 1).then(resolve, reject); };
+          document.head.appendChild(s);
+        });
+      }
+
+      function loadSwal() {
+        if (window.Swal && !window.Swal.__smteShim) return Promise.resolve(window.Swal);
+        if (pendingLoads.swal) return pendingLoads.swal;
+        pendingLoads.swal = loadScriptList(VENDORS.swal, 0).then(function () {
+          if (!window.Swal || window.Swal.__smteShim) throw new Error("SweetAlert2 ไม่พร้อมใช้งาน");
+          return window.Swal;
+        }).catch(function (err) { pendingLoads.swal = null; throw err; });
+        return pendingLoads.swal;
+      }
+
+      function loadExifr() {
+        if (window.exifr) return Promise.resolve(window.exifr);
+        if (pendingLoads.exifr) return pendingLoads.exifr;
+        pendingLoads.exifr = loadScriptList(VENDORS.exifr, 0).then(function () {
+          if (!window.exifr) throw new Error("exifr ไม่พร้อมใช้งาน");
+          return window.exifr;
+        }).catch(function (err) { pendingLoads.exifr = null; throw err; });
+        return pendingLoads.exifr;
+      }
+
+      function loadFontCss() {
+        if (document.getElementById("smteFontCss")) return;
+        var l = document.createElement("link");
+        l.id = "smteFontCss";
+        l.rel = "stylesheet";
+        l.href = FONT_CSS;
+        document.head.appendChild(l);
+      }
+
+      function makeFallbackSwal() {
+        if (swalFallback) return swalFallback;
+        function toText(opts) {
+          var raw = [opts && opts.title, opts && opts.text].filter(Boolean).join("\n");
+          if (!raw && opts && opts.html) raw = String(opts.html).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+          return raw || "แจ้งเตือนจากระบบ";
+        }
+        swalFallback = {
+          fire: function (opts) {
+            var text = toText(opts || {});
+            if (opts && opts.showCancelButton) {
+              var ok = window.confirm(text);
+              return Promise.resolve({ isConfirmed: !!ok, isDismissed: !ok, dismiss: ok ? undefined : "cancel" });
+            }
+            window.alert(text);
+            return Promise.resolve({ isConfirmed: true, isDismissed: false });
+          },
+          close: function () {},
+          showLoading: function () {},
+          showValidationMessage: function () {},
+          getImage: function () { return null; }
+        };
+        return swalFallback;
+      }
+
+      function flushSwalQueue(lib) {
+        if (!swalQueue.length) return;
+        var calls = swalQueue.slice();
+        swalQueue.length = 0;
+        calls.forEach(function (call) {
+          var fn = lib && typeof lib[call.name] === "function" ? lib[call.name] : null;
+          var result;
+          try { result = fn ? fn.apply(lib, call.args) : undefined; } catch (err) { result = Promise.reject(err); }
+          if (!call.deferred) return;
+          if (result && typeof result.then === "function") {
+            result.then(call.deferred.resolve, call.deferred.reject);
+          } else {
+            call.deferred.resolve(result);
+          }
+        });
+      }
+
+      function ensureSwal() {
+        loadSwal().then(function (lib) {
+          flushSwalQueue(lib);
+        }).catch(function () {
+          var fallback = makeFallbackSwal();
+          window.Swal = fallback;
+          flushSwalQueue(fallback);
+        });
+      }
+
+      function queueSwal(name, args, withPromise) {
+        var deferred = null;
+        if (withPromise) {
+          var resolveFn, rejectFn;
+          var promise = new Promise(function (resolve, reject) { resolveFn = resolve; rejectFn = reject; });
+          deferred = { promise: promise, resolve: resolveFn, reject: rejectFn };
+        }
+        swalQueue.push({ name: name, args: args, deferred: deferred });
+        ensureSwal();
+        return deferred ? deferred.promise : undefined;
+      }
+
+      /* ตัวแทนชั่วคราวระหว่างรอ SweetAlert2: เรียกใช้ได้ทันทีแล้วค่อยแสดงผลเมื่อโหลดเสร็จ */
+      window.Swal = {
+        __smteShim: true,
+        fire: function (opts) { return queueSwal("fire", [opts], true); },
+        close: function () { return queueSwal("close", [], false); },
+        showLoading: function () { return queueSwal("showLoading", [], false); },
+        showValidationMessage: function (msg) { return queueSwal("showValidationMessage", [msg], false); },
+        getImage: function () { return null; }
+      };
+
+      window.__smteLoadVendor = function (name) {
+        if (name === "swal") return loadSwal();
+        if (name === "exifr") return loadExifr();
+        return Promise.resolve(null);
+      };
+
+      function warmExternalAssets() {
+        loadFontCss();
+        loadSwal().catch(function () {});
+        loadExifr().catch(function () {});
+      }
+      function scheduleWarmup() {
+        var run = function () {
+          if (window.requestIdleCallback) window.requestIdleCallback(warmExternalAssets, { timeout: 2000 });
+          else setTimeout(warmExternalAssets, 700);
+        };
+        if (window.requestAnimationFrame) requestAnimationFrame(function () { setTimeout(run, 180); });
+        else setTimeout(run, 250);
+      }
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", scheduleWarmup, { once: true });
+      } else {
+        scheduleWarmup();
+      }
+    })();
+  </script>
   <style>
 :root {
   --ink: #0f172a;
@@ -95,7 +253,7 @@ body::before {
   background-position: center;
   background-repeat: no-repeat;
   opacity: 0;
-  transition: opacity 1.6s ease-in-out;
+  transition: opacity 1.1s ease-in-out;
 }
 .bg-layer.show { opacity: 1; }
 
@@ -494,9 +652,7 @@ input[type="date"] { text-align: left; }
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(2, 8, 23, .76);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(2, 8, 23, .82);
 }
 .staff-modal-card {
   width: 100%;
@@ -580,16 +736,14 @@ input[type="date"] { text-align: left; }
   border: 1px solid var(--glass-border);
   border-radius: var(--r-xl);
   background:
-    linear-gradient(180deg, rgba(250, 252, 254, .15) 0%, rgba(244, 247, 250, .10) 48%, rgba(248, 250, 252, .15) 100%);
-  backdrop-filter: blur(2px) saturate(120%);
-  -webkit-backdrop-filter: blur(2px) saturate(120%);
+    linear-gradient(180deg, rgba(250, 252, 254, .83) 0%, rgba(244, 247, 250, .78) 48%, rgba(248, 250, 252, .83) 100%);
   box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, .45);
   animation: enter .45s ease both;
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .container { background: rgba(244, 246, 249, .95); }
-  .topbar { background: #ffffff; }
+  .container { background: rgba(244, 246, 249, .92); }
+  .topbar { background: rgba(255, 255, 255, .92); }
 }
 
 .topbar {
@@ -604,9 +758,7 @@ input[type="date"] { text-align: left; }
   padding: 14px 24px;
   border-bottom: 1px solid rgba(255, 255, 255, .45);
   border-radius: var(--r-xl) var(--r-xl) 0 0;
-  background: rgba(255, 255, 255, .45);
-  backdrop-filter: blur(6px) saturate(125%);
-  -webkit-backdrop-filter: blur(6px) saturate(125%);
+  background: rgba(255, 255, 255, .88);
   box-shadow: 0 1px 0 rgba(255, 255, 255, .35);
 }
 .topbar-brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
@@ -1319,9 +1471,7 @@ input[type="date"] { text-align: left; }
   z-index: 120;
   overflow-y: auto;
   padding: max(18px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
-  background: rgba(2, 8, 23, .76);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(2, 8, 23, .82);
 }
 .week-modal-box {
   width: 100%;
@@ -1611,15 +1761,23 @@ input[type="date"] { text-align: left; }
 }
 body.season-on #seasonRibbon {
   opacity: 1;
-  animation: ribbonFlow 9s linear infinite, ribbonShimmer 4.8s ease-in-out infinite;
 }
-@keyframes ribbonFlow {
-  from { background-position: 0% 0; }
-  to { background-position: 200% 0; }
+#seasonRibbon::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 34%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .85), transparent);
+  transform: translateX(-140%);
+  animation: ribbonSweep 8s linear infinite;
+  will-change: transform;
 }
-@keyframes ribbonShimmer {
-  0%, 100% { box-shadow: 0 0 0 rgba(0, 0, 0, 0); }
-  50% { box-shadow: 0 0 14px color-mix(in srgb, var(--season-c2, #b58a3c) 55%, transparent); }
+@keyframes ribbonSweep {
+  from { transform: translateX(-140%); }
+  to { transform: translateX(400%); }
 }
 body.season-on .container,
 body.season-on .gateway-card {
@@ -1642,15 +1800,6 @@ body.season-on .container {
 }
 body.season-on #seasonTint {
   opacity: .9;
-  animation: seasonTintBreathe 15s ease-in-out infinite, seasonTintDrift 27s ease-in-out infinite alternate;
-}
-@keyframes seasonTintBreathe {
-  0%, 100% { opacity: .74; }
-  50% { opacity: .97; }
-}
-@keyframes seasonTintDrift {
-  from { transform: translate3d(-1.6%, -1%, 0) scale(1.06); }
-  to { transform: translate3d(1.6%, 1.4%, 0) scale(1.08); }
 }
 
 #seasonDecor {
@@ -1678,14 +1827,14 @@ body.season-on #seasonTint {
   width: clamp(84px, 9vw, 158px);
   aspect-ratio: 1;
   color: var(--season-c1, #0e7490);
-  opacity: .8;
-  filter: drop-shadow(0 10px 20px rgba(2, 8, 23, .28)) drop-shadow(0 0 22px color-mix(in srgb, currentColor 34%, transparent));
-  animation: ornBob 9s ease-in-out infinite;
+  opacity: .72;
+  animation: ornBob 11s ease-in-out infinite;
+  will-change: transform;
 }
 .orn svg { display: block; width: 100%; height: 100%; fill: currentColor; stroke: none; }
 .orn.alt { color: var(--season-c2, #b58a3c); }
 .orn.gold { color: var(--gold, #b58a3c); }
-.orn.white { color: #f8fafc; opacity: .58; filter: drop-shadow(0 8px 18px rgba(2, 8, 23, .32)) drop-shadow(0 0 18px rgba(248, 250, 252, .28)); }
+.orn.white { color: #f8fafc; opacity: .52; }
 .orn.orn-wide { width: clamp(100px, 11vw, 194px); aspect-ratio: 60 / 40; }
 .orn.orn-tl { top: clamp(72px, 11vh, 132px); left: clamp(6px, 1.7vw, 30px); animation-name: ornSway; }
 .orn.orn-tr { top: clamp(62px, 9vh, 118px); right: clamp(6px, 1.7vw, 30px); animation-name: ornSway; animation-direction: reverse; }
@@ -1696,9 +1845,9 @@ body.season-on #seasonTint {
   left: 50%;
   width: min(112vw, 1280px);
   transform: translate(-50%, -50%);
-  opacity: .15;
-  animation: ornBackFloat 21s ease-in-out infinite;
-  filter: none;
+  opacity: .13;
+  animation: none;
+  will-change: auto;
 }
 .orn.delay-1 { animation-delay: -2.4s; }
 .orn.delay-2 { animation-delay: -4.8s; }
@@ -1721,8 +1870,7 @@ body.season-on #seasonTint {
   aspect-ratio: 1;
   color: var(--season-c1, #0e7490);
   opacity: .9;
-  filter: drop-shadow(0 10px 18px rgba(2, 8, 23, .22)) drop-shadow(0 0 16px color-mix(in srgb, currentColor 30%, transparent));
-  animation: frontSway 8.5s ease-in-out infinite;
+  animation: frontSway 9.5s ease-in-out infinite;
   will-change: transform;
 }
 .season-front .fron svg { display: block; width: 100%; height: 100%; fill: currentColor; stroke: none; }
@@ -1761,25 +1909,28 @@ body.season-on #seasonTint {
   0%, 100% { transform: rotate(-5deg) translateX(0); }
   50% { transform: rotate(5deg) translateX(4px); }
 }
-@keyframes ornBackFloat {
-  0%, 100% { transform: translate(-50%, -50%) rotate(-2deg) scale(1); }
-  50% { transform: translate(-50%, -53.5%) rotate(2deg) scale(1.04); }
-}
 @keyframes ornPulse {
   0%, 100% { opacity: .4; transform: scale(.96); }
   50% { opacity: .8; transform: scale(1.04); }
 }
 
-/* หยุด motion ของฉากเมื่อแท็บถูกซ่อน */
-.season-paused #seasonTint,
-.season-paused #seasonRibbon,
-.season-paused .frame-seal,
-body.season-paused .day-banner,
-body.season-paused .panel::before,
-body.season-paused .done-box::before,
-body.season-paused .admin-section::before,
-body.season-paused .date-card::before,
-body.season-paused .stat::before { animation-play-state: paused !important; }
+/* หยุด motion ทั้งหมดเมื่อแท็บถูกซ่อน เพื่อลดภาระเครื่อง */
+body.season-paused *,
+body.season-paused *::before,
+body.season-paused *::after {
+  animation-play-state: paused !important;
+}
+
+/* เครื่องสเปกต่ำ/มือถือ/ประหยัดอินเทอร์เน็ต: ลดจำนวนชิ้นที่ขยับพร้อมกัน แต่ยังคง motion หลักไว้ */
+body.season-lite #seasonRibbon::after { display: none; }
+body.season-lite #seasonScene .orn.orn-tl,
+body.season-lite #seasonScene .orn.orn-br,
+body.season-lite .season-front .fron.fron-tl,
+body.season-lite .season-front .fron.fron-br,
+body.season-lite .frame-seal.fs-right,
+body.season-lite .season-badge.pulse .icon {
+  animation: none;
+}
 
 /* ---------- ตกแต่งกรอบ/การ์ดย่อยตามสีและสัญลักษณ์ของเทศกาล ---------- */
 body.season-on .date-card,
@@ -1844,10 +1995,8 @@ body.season-on .admin-section::before {
   height: 2px;
   border-radius: 2px;
   background: linear-gradient(90deg, transparent, var(--season-c1, #0e7490), var(--season-c2, #b58a3c), transparent);
-  background-size: 220% 100%;
   opacity: .6;
   pointer-events: none;
-  animation: frameFlow 9s linear infinite;
 }
 
 /* ตราสัญลักษณ์เทศกาลบนมุมกรอบการ์ด */
@@ -1877,10 +2026,6 @@ body.season-on .admin-section::before {
 .frame-seal.fs-left { left: 22px; }
 .frame-seal.fs-right { right: 22px; animation-name: sealSway; }
 
-@keyframes frameFlow {
-  from { background-position: 0% 0; }
-  to { background-position: 200% 0; }
-}
 @keyframes sealBob {
   0%, 100% { transform: translateY(0) rotate(-4deg); }
   50% { transform: translateY(-5px) rotate(3deg); }
@@ -1895,12 +2040,7 @@ body.season-on .day-banner {
   border-left-color: color-mix(in srgb, var(--season-c1, #0e7490) 78%, var(--season-c2, #b58a3c));
   background-image: linear-gradient(100deg, color-mix(in srgb, var(--season-c1, #0e7490) 12%, transparent) 0%, transparent 46%, color-mix(in srgb, var(--season-c2, #b58a3c) 12%, transparent) 100%);
   background-size: 180% 100%;
-  animation: bannerFlow 14s ease-in-out infinite alternate;
   box-shadow: var(--shadow-sm), 0 8px 22px color-mix(in srgb, var(--season-c1, #0e7490) 12%, transparent);
-}
-@keyframes bannerFlow {
-  from { background-position: 0% 0; }
-  to { background-position: 100% 0; }
 }
 
 /* การ์ดรายชื่อ / ตัวเลือกวัน / ช่องอัปโหลด */
@@ -2029,7 +2169,6 @@ body.season-on .drop {
   height: var(--s);
   background: var(--season-c2, #facc15);
   clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
-  filter: drop-shadow(0 0 5px rgba(250, 204, 21, .7));
   animation: seasonRise var(--d) linear var(--delay) infinite;
 }
 
@@ -2219,8 +2358,10 @@ body.season-on .drop {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #seasonDecor { display: none !important; }
-  #seasonScene .orn { animation: none; }
+  #seasonDecor,
+  #seasonRibbon::after { display: none !important; }
+  #seasonScene .orn,
+  .season-front .fron { animation: none; }
   #seasonScene .orn.orn-pulse { opacity: .55; }
   .season-badge.pulse .icon { animation: none; }
   .frame-seal,
@@ -2813,12 +2954,17 @@ small {
   let bgDriveUrls = [];
   let bgLocalUrls = [];
   let bgTimer = null;
+  let bgStartTimer = null;
+  let bgStartArmed = false;
   let bgRunId = 0;
   let bgFront = 0;
   let bgShown = false;
   let bgIndex = -1;
+  let bgStarted = false;
   const bgDataCache = {};
   const BG_OVERLAY = "linear-gradient(180deg, rgba(3, 12, 24, 0.35) 0%, rgba(3, 12, 24, 0.25) 45%, rgba(3, 12, 24, 0.40) 100%)";
+  const BG_INTERVAL_MS = 18000;
+  const BG_START_DELAY_MS = 260;
 
   async function fetchInitData() {
     if (!GAS_API_URL || GAS_API_URL.includes("วางลิงก์")) return;
@@ -2835,6 +2981,13 @@ small {
     }
   }
 
+  /* ลดขนาดภาพพื้นหลังตามหน้าจอ + ปล่อยให้ภาพโหลดช้าๆ (low priority) ไม่แย่งเน็ตกับการพิมพ์/เข้าใช้งาน */
+  function optimizeBackgroundUrl(url) {
+    if (!url || !/^https?:\/\//i.test(url)) return url;
+    const width = window.matchMedia("(max-width: 720px)").matches ? 960 : 1440;
+    return url.replace(/=w\d+(\b|$)/i, "=w" + width);
+  }
+
   function setBackgroundPool(urls) {
     bgDriveUrls = Array.isArray(urls) ? urls.filter(Boolean) : [];
     restartBackgroundSlideshow();
@@ -2847,11 +3000,42 @@ small {
     restartBackgroundSlideshow();
   }
 
+  function scheduleBackgroundStart() {
+    if (bgStarted || bgStartTimer || bgStartArmed) return;
+    const arm = () => {
+      bgStartArmed = false;
+      if (bgStarted || bgStartTimer) return;
+      bgStartTimer = window.setTimeout(() => {
+        bgStartTimer = null;
+        bgStarted = true;
+        startBackgroundSlideshow();
+      }, BG_START_DELAY_MS);
+    };
+    if (document.readyState === "complete") {
+      arm();
+    } else {
+      bgStartArmed = true;
+      window.addEventListener("load", arm, { once: true });
+    }
+  }
+
   function restartBackgroundSlideshow() {
     const pool = [...bgLocalUrls, ...bgDriveUrls];
     if (bgTimer) { clearInterval(bgTimer); bgTimer = null; }
+    if (!pool.length) return;
+    if (!bgStarted) {
+      /* รอให้หน้าเว็บวาดและพร้อมใช้งานก่อน ค่อยเริ่มโหลดภาพพื้นหลัง */
+      scheduleBackgroundStart();
+      return;
+    }
+    startBackgroundSlideshow();
+  }
+
+  function startBackgroundSlideshow() {
+    const pool = [...bgLocalUrls, ...bgDriveUrls];
+    if (!pool.length) return;
     const layers = [$("bgA"), $("bgB")];
-    if (!pool.length || !layers[0] || !layers[1]) return;
+    if (!layers[0] || !layers[1]) return;
 
     const runId = ++bgRunId;
     bgIndex = bgLocalUrls.length ? -1 : Math.floor(Math.random() * pool.length) - 1;
@@ -2864,12 +3048,21 @@ small {
       });
     }
 
-    function loadBackgroundImage(url, ok, fail) {
+    function loadBackgroundImage(rawUrl, ok, fail) {
+      const url = optimizeBackgroundUrl(rawUrl);
       if (bgDataCache[url]) return ok(bgDataCache[url]);
       const img = new Image();
-      img.onload = () => { if (runId === bgRunId) ok(url); };
+      img.decoding = "async";
+      if ("fetchPriority" in img) img.fetchPriority = "low";
+      const finish = () => { if (runId === bgRunId) ok(url); };
+      img.onload = () => {
+        if (runId !== bgRunId) return;
+        /* decode ก่อนค่อยแสดงผล ลดอาการสะดุดตอนภาพพื้นหลังขึ้น */
+        if (typeof img.decode === "function") img.decode().then(finish).catch(finish);
+        else finish();
+      };
       img.onerror = async () => {
-        const match = /\/d\/([^=\/?]+)/.exec(url);
+        const match = /\/d\/([^=\/?]+)/.exec(rawUrl);
         if (!match) return fail();
         try {
           const r = await fetch(`${GAS_API_URL}?action=getBgData&fileId=${match[1]}`);
@@ -2907,11 +3100,19 @@ small {
       bgTimer = setInterval(() => {
         if (document.hidden) return;
         showNext(0);
-      }, 14000);
+      }, BG_INTERVAL_MS);
     }
   }
 
-  fetchInitData();
+  /* เริ่มโหลดข้อมูลหลังหน้าเว็บแสดงผลรอบแรก เพื่อให้ช่องกรอกใช้งานได้ทันทีก่อน */
+  function bootInitDataWhenReady() {
+    if (document.readyState === "complete") {
+      window.setTimeout(fetchInitData, 0);
+    } else {
+      window.addEventListener("load", () => window.setTimeout(fetchInitData, 0), { once: true });
+    }
+  }
+  bootInitDataWhenReady();
 
   /* ---------- ข้อมูลรายชื่อ ---------- */
   const roster = {
@@ -3031,7 +3232,7 @@ small {
 
         const model = await Promise.race([
           window.cocoSsd.load({ base: "lite_mobilenet_v2" }),
-          new Promise((_, rej) => setTimeout(() => rej(new Error("หมดเวลาดาวน์โหลดโมเดล")), 45000))
+          new Promise((_, rej) => setTimeout(() => rej(new Error("หมดเวลาดาวน์โหลดโมเดล")), 90000))
         ]);
 
         cocoModelInstance = model;
@@ -3050,7 +3251,8 @@ small {
     return cocoModelPromise;
   }
 
-  setTimeout(() => { loadCocoModel(false); }, 1000);
+  /* โหลดโมเดล AI แบบ lazy: จะเริ่มดาวน์โหลดเมื่อมีการแนบรูปทำเวรเท่านั้น
+     (เดิมโหลดทันที 1 วินาทีหลังเปิดหน้า ทำให้สิ้นเปลืองเน็ต/ซีพียูและเครื่องร้อน) */
 
   function detectPeopleInFile(file) {
     return new Promise((resolve) => {
@@ -3059,7 +3261,12 @@ small {
 
       img.onload = async () => {
         try {
-          const MAX_AI_DIM = 960;
+          const model = await loadCocoModel(false);
+          if (!model) return resolve({ status: "error", count: 0, detections: [], annotatedUrl: fallbackUrl });
+
+          /* บนมือถือ/เครื่องที่ไม่มี WebGL (ประมวลผลผ่าน CPU) ลดขนาดภาพเพื่อลดความร้อนและเวลาประมวลผล */
+          const backend = (window.tf && window.tf.getBackend) ? (window.tf.getBackend() || "") : "";
+          const MAX_AI_DIM = backend === "cpu" ? 640 : 960;
           let w = img.naturalWidth || img.width || 800;
           let h = img.naturalHeight || img.height || 600;
           if (w > MAX_AI_DIM || h > MAX_AI_DIM) {
@@ -3072,9 +3279,6 @@ small {
           canvas.height = h;
           const ctx = canvas.getContext("2d");
           ctx.drawImage(img, 0, 0, w, h);
-
-          const model = await loadCocoModel(false);
-          if (!model) return resolve({ status: "error", count: 0, detections: [], annotatedUrl: fallbackUrl });
 
           const predictions = await model.detect(canvas, 25, 0.36);
           const people = predictions.filter(p => p.class === "person");
@@ -3340,6 +3544,7 @@ small {
   }
 
   function updateDigitalClock() {
+    if (document.hidden) return;
     const now = new Date();
     const p = n => String(n).padStart(2, "0");
     $("digitalClock").textContent = `${p(now.getHours())}:${p(now.getMinutes())}:${p(now.getSeconds())} น.`;
@@ -3532,15 +3737,15 @@ small {
   ];
 
   const SEASON_MOTION = {
-    snow:     { count: 16, size: [3, 7],    dur: [9, 18],  opacity: [.45, .9],  drift: 60 },
-    hearts:   { count: 12, size: [12, 22],  dur: [12, 22], opacity: [.35, .7],  drift: 55 },
-    balloons: { count: 8,  size: [16, 28],  dur: [14, 24], opacity: [.5, .85],  drift: 45 },
-    lanterns: { count: 9,  size: [14, 26],  dur: [16, 26], opacity: [.45, .8],  drift: 45 },
-    sparkles: { count: 14, size: [5, 11],   dur: [10, 20], opacity: [.4, .85],  drift: 50 },
-    bats:     { count: 6,  size: [18, 30],  dur: [12, 22], opacity: [.55, .85], drift: 0 },
-    droplets: { count: 14, size: [6, 12],   dur: [4, 8],   opacity: [.35, .7],  drift: 40 },
-    petals:   { count: 12, size: [8, 14],   dur: [10, 18], opacity: [.4, .75],  drift: 60 },
-    candles:  { count: 4,  size: [90, 150], dur: [3, 3],   opacity: [.5, .9],   drift: 0 }
+    snow:     { count: 10, size: [3, 7],    dur: [11, 20], opacity: [.45, .85], drift: 60 },
+    hearts:   { count: 8,  size: [12, 22],  dur: [14, 24], opacity: [.35, .68], drift: 55 },
+    balloons: { count: 6,  size: [16, 28],  dur: [16, 26], opacity: [.5, .8],   drift: 45 },
+    lanterns: { count: 7,  size: [14, 26],  dur: [18, 28], opacity: [.45, .75], drift: 45 },
+    sparkles: { count: 9,  size: [5, 11],   dur: [12, 22], opacity: [.4, .8],   drift: 50 },
+    bats:     { count: 4,  size: [18, 30],  dur: [14, 24], opacity: [.55, .8],  drift: 0 },
+    droplets: { count: 10, size: [6, 12],   dur: [5, 9],   opacity: [.35, .68], drift: 40 },
+    petals:   { count: 9,  size: [8, 14],   dur: [12, 20], opacity: [.4, .7],   drift: 60 },
+    candles:  { count: 3,  size: [90, 150], dur: [3.4, 3.4], opacity: [.5, .85], drift: 0 }
   };
 
   /* ชื่อคลาส CSS ของแต่ละอนิเมชัน (รูปเอกพจน์) */
@@ -3899,6 +4104,16 @@ small {
     if (layer) layer.innerHTML = "";
   }
 
+  function isLowPowerDevice() {
+    const conn = navigator.connection || {};
+    return !!(
+      conn.saveData ||
+      window.matchMedia("(max-width: 720px)").matches ||
+      (navigator.deviceMemory && navigator.deviceMemory <= 4) ||
+      (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4)
+    );
+  }
+
   function renderSeasonDecor(theme) {
     const layer = $("seasonDecor");
     if (!layer) return;
@@ -3909,7 +4124,9 @@ small {
     if (!cfg) return;
 
     const isMobile = window.matchMedia("(max-width: 720px)").matches;
-    const count = isMobile ? Math.max(3, Math.round(cfg.count * 0.55)) : cfg.count;
+    const lowPower = isLowPowerDevice() && !isMobile;
+    const factor = (isMobile ? 0.5 : 1) * (lowPower ? 0.65 : 1);
+    const count = Math.max((isMobile || lowPower) ? 2 : 3, Math.round(cfg.count * factor));
     const rand = (min, max) => min + Math.random() * (max - min);
 
     for (let i = 0; i < count; i++) {
@@ -3939,7 +4156,7 @@ small {
     const root = document.documentElement;
     if (!theme) {
       SEASON_VARS.forEach(v => root.style.removeProperty(v));
-      document.body.classList.remove("season-on");
+      document.body.classList.remove("season-on", "season-lite");
       document.body.removeAttribute("data-season");
       clearSeasonDecorLayer();
       renderSeasonScene(null);
@@ -3962,6 +4179,7 @@ small {
     root.style.setProperty("--season-tint-a", p.tintA);
     root.style.setProperty("--season-tint-b", p.tintB);
     document.body.classList.add("season-on");
+    document.body.classList.toggle("season-lite", isLowPowerDevice());
     document.body.setAttribute("data-season", theme.key);
     currentSeasonKey = theme.key;
     updateSeasonBadge(theme, preview);
@@ -5196,6 +5414,9 @@ small {
   /* ---------- ดึง EXIF และสร้างลายน้ำ ---------- */
   async function extractPhotoMetadata(file) {
     let extractedDate = null, extractedGps = null;
+    if (!window.exifr && typeof window.__smteLoadVendor === "function") {
+      try { await window.__smteLoadVendor("exifr"); } catch (e) {}
+    }
     if (window.exifr) {
       try {
         const meta = await exifr.parse(file, { pick: ["DateTimeOriginal", "CreateDate", "ModifyDate"], gps: true });
